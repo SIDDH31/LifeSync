@@ -21,11 +21,13 @@
         Strict-Transport-Security "max-age=31536000"
         Permissions-Policy "camera=(), microphone=(), geolocation=()"
     }
-    handle /api/v1/* {
+    @api path /api/v1/*
+    handle @api {
         request_body {
             max_size 131072
         }
-        reverse_proxy api:8000 {
+        reverse_proxy {$LIFESYNC_UPSTREAM:api:8000} {
+            import /etc/caddy/proxy.d/*.caddy
             header_up -Forwarded
             header_up -X-Real-IP
         }

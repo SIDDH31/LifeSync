@@ -1,0 +1,15 @@
+# Only for the disposable stack owned by rehearse.py.
+services:
+  hosted:
+    image: lifesync-hosted:check
+    mem_limit: 512m
+    networks: [app]
+    ports:
+      - "127.0.0.1:${PILOT_PORT:?use rehearse.py}:10000"
+    environment:
+      RENDER_EXTERNAL_HOSTNAME: test.onrender.com
+      LIFESYNC_DATABASE_URL: ${LIFESYNC_DATABASE_URL}
+      LIFESYNC_SESSION_KEY: ${LIFESYNC_SESSION_KEY}
+      LIFESYNC_SUPABASE_URL: ${LIFESYNC_SUPABASE_URL}
+      LIFESYNC_PUBLISHABLE_KEY: ${LIFESYNC_PUBLISHABLE_KEY}
+      LIFESYNC_DB_CA_PEM: ${LIFESYNC_DB_CA_PEM:-}

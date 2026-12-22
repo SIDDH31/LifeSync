@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: lifesync-planner
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    autoDeployTrigger: "off"
+    dockerfilePath: ./deploy/render.Dockerfile
+    dockerContext: .
+    healthCheckPath: /_ready
+    envVars:
+      - key: LIFESYNC_DATABASE_URL
+        sync: false
+      - key: LIFESYNC_DB_CA_PEM
+        sync: false
+      - key: LIFESYNC_SUPABASE_URL
+        sync: false
+      - key: LIFESYNC_PUBLISHABLE_KEY
+        sync: false
+      - key: LIFESYNC_SESSION_KEY
+        sync: false

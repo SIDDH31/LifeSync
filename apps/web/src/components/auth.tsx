@@ -177,6 +177,14 @@ export function Auth({ register }: { register: boolean }) {
                 (register ? "create your LifeSync account." : "sign you in.")
               )}
             </p>
+            {process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1" && !sent && (
+              <p>
+                Hosted pilot · Only project team members can receive codes.
+                Everyone can try the demo below. Use fictional records here
+                because signed-in entries are stored online.{" "}
+                <Link href="/terms/">How data is handled</Link>
+              </p>
+            )}
             <form
               className="stack"
               onSubmit={(e) => {

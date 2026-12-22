@@ -7,7 +7,7 @@ import socket
 import ssl
 import subprocess
 import time
-from http.client import HTTPSConnection
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -25,6 +25,50 @@ def free_port():
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
+
+
+def check_hosted(port):
+    def request(path, expected, *, host="test.onrender.com", scheme="https"):
+        conn = HTTPConnection("127.0.0.1", port, timeout=10)
+        try:
+            conn.request(
+                "GET", path, headers={"Host": host, "X-Forwarded-Proto": scheme}
+            )
+            response = conn.getresponse()
+            body = response.read()
+            require(
+                response.status == expected, f"Hosted {path} returned {response.status}"
+            )
+            if path == "/" and expected == 200:
+                require(
+                    b"LifeSync" in body
+                    and "sha256-" in response.getheader("Content-Security-Policy", ""),
+                    "Hosted static export",
+                )
+            if path.endswith("csrf") and expected == 200:
+                require(
+                    "Secure" in response.getheader("Set-Cookie", "")
+                    and b"csrf_token" in body,
+                    "Hosted CSRF bootstrap",
+                )
+        finally:
+            conn.close()
+
+    for _ in range(60):
+        try:
+            request("/_ready", 200)
+            break
+        except (OSError, HTTPException, RuntimeError):
+            time.sleep(1)
+    else:
+        raise RuntimeError("Hosted container readiness failed")
+    for path in ("/", "/register/", "/demo/recommendations/", "/api/v1/auth/csrf"):
+        request(path, 200)
+    request("/api/v1/tasks", 401)
+    request("/docs", 404)
+    request("/", 421, host="wrong.invalid")
+    request("/api/v1/auth/csrf", 400, scheme="http")
+    print("Single-container pilot passed with a 512 MiB memory limit.", flush=True)
 
 
 def run(folder):
@@ -65,6 +109,11 @@ def run(folder):
         "-f",
         "deploy/rehearsal.yaml",
     ]
+
+    hosted = os.getenv("LIFESYNC_HOSTED_CHECK") == "1"
+    if hosted:
+        env["PILOT_PORT"] = free_port()
+        command.extend(["-f", "deploy/hosted-check.yaml"])
 
     def compose(*args, stdin=None, variables=None):
         return subprocess.run(
@@ -125,6 +174,10 @@ def run(folder):
             "Migrations replayed over verified TLS, runtime role and synthetic seed ready.",
             flush=True,
         )
+        if hosted:
+            env["LIFESYNC_DB_CA_PEM"] = pg_ca.read_text(encoding="ascii")
+            compose("up", "--no-build", "-d", "hosted")
+            check_hosted(int(env["PILOT_PORT"]))
         compose("up", "--no-build", "--wait", "--wait-timeout", "90", "web")
         for _ in range(30):
             if compose(

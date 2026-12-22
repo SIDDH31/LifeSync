@@ -1,11 +1,11 @@
 # LifeSync model cards
 
-## Phase 14.2 · study-v1 · Local comparison only
+## Phase 14.2 · study-v1 · User-selected comparisons
 
 **Scope.** User-selected study context for one authenticated Planify turn.
 The original model cards below describe full research pipelines. The
 [adapted replay](ML_EXPERIMENTS.md) reports results for the smaller input
-sets. Only the daily stack enables the [comparison service](../apps/api/study.py).
+sets. The daily stack and hosted pilot enable the [comparison service](../apps/api/study.py).
 
 | Source | Input and target | Use and failure modes |
 | --- | --- | --- |

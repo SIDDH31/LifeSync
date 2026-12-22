@@ -1,7 +1,13 @@
 # LifeSync
 
-[MIT License](LICENSE)
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](NOTICE.md)
+**Hosted pilot** · The public demo uses sample records. Only project team
+members can currently receive sign-in codes. Signed-in entries persist online.
+Use fictional data. Planify drafts plans with browser rules and supports optional
+study comparisons. The local chat model stays on the desktop. See the
+[hosted setup and limits](docs/DEPLOYMENT.md#free-hosted-pilot).
+
+[All rights reserved](LICENSE)
+[Report a problem](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](NOTICE.md)
 
 **A personal planner that measures follow-through, protects time for focused work and explains its suggestions.**
 
@@ -36,7 +42,7 @@ uses the existing account, planning and learning APIs. See the [current
 verification record](PROGRESS.md) and [original release review](docs/PROJECT_REPORT.md).
 The public-facing demo uses
 in-memory sample data and a simplified planner. Hosted authentication and
-production personal forecasts await validation. No live service is advertised.
+production personal forecasts await validation. Use fictional data during the hosted pilot.
 
 ## What you can do
 
@@ -180,8 +186,7 @@ outputs before committing changes.
 ## Deploy to staging
 
 **Release status** · The two release images have passed a local HTTPS rehearsal
-with disposable PostgreSQL, synthetic accounts and a restore. No hosted instance
-is running. Keep the first hosted environment restricted to testers with
+with disposable PostgreSQL, synthetic accounts and a restore. Keep signed-in testing limited to testers with
 fictional data until the [launch checklist](#launch-checklist) is complete.
 
 | Mode | Entry point | Data and identity |
@@ -360,15 +365,17 @@ completion and confirmed focus time. Only synthetic histories have exercised
 their numerical predictions. See the [ML lifecycle](docs/ML_LIFECYCLE.md)
 and [research reproduction guide](docs/EDA.md).
 
-## Open source
+## Source availability
 
-The [MIT license](LICENSE) covers original LifeSync code. See the
+LifeSync is publicly viewable. New work is [all rights reserved](LICENSE).
+The initial MIT release retains its original permissions. The setup and
+deployment instructions are for maintainers and authorized operators. See the
 [notices](NOTICE.md) for data sources, third-party dependencies, model
 comparisons and artwork. Research notebooks are distributed without saved
 outputs. No account records, original datasets or language model downloads
-are bundled. Use fictional data for examples, reports and contributions.
+are bundled. Use fictional data for examples and reports.
 
-Start with the [contribution guide](CONTRIBUTING.md). Report privacy or
+Start with the [feedback guide](CONTRIBUTING.md). Report privacy or
 security problems [privately](SECURITY.md).
 
 ## Privacy and release limits
@@ -385,7 +392,7 @@ cookies are HTTP-only. The API derives account ownership from verified identity.
 [Security design](docs/SECURITY_AND_OPERATIONS.md) and [audit evidence](docs/PHASE_12_AUDIT.md)
 describe the local checks and their limits.
 
-Before a pilot, verify live mail, hosted database permissions, recovery,
+Before general access, verify live mail, hosted database permissions, recovery,
 cross-browser accessibility, realistic load and user-facing data export and
 deletion. Calendar synchronization, recurring tasks and validated personal
 models remain future work. See the [requirements comparison](docs/PROJECT_REPORT.md),

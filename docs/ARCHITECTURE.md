@@ -1,5 +1,11 @@
 # LifeSync system architecture
 
+**Hosted pilot.** Render (Singapore) terminates TLS. Caddy serves the static
+site and proxies API traffic to a loopback-only FastAPI process in the same
+container. FastAPI verifies identities with Supabase Auth and connects to
+PostgreSQL in Mumbai over verified TLS. The [pilot runbook](DEPLOYMENT.md#free-hosted-pilot)
+describes how this differs from the local deployment.
+
 **Phase 14.4 · First Light.** The [frontend](FRONTEND.md) remains a static export. The new shell, composer, accessibility controls and visualizations reuse existing resources. No account data was added to browser storage. The coach checks the session in a FastAPI dependency before validating message fields. Authentication still runs outside the owner transaction during inference.
 
 **Phase 14.3 · Proposal only.** The [delivery study](PLANIFY_DELIVERY.md)

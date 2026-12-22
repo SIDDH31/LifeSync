@@ -1,5 +1,6 @@
 **
 !apps/api/*.py
+!apps/api/study_weights.json
 !apps/api/requirements.txt
 !apps/web/package*.json
 !apps/web/next.config.mjs
@@ -12,6 +13,8 @@
 !db/requirements.txt
 !db/migrations/*.sql
 !deploy/runtime.py
+!deploy/hosted.py
+!deploy/render.caddy
 !deploy/Caddyfile
 !deploy/policy.mjs
 **/.env*

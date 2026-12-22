@@ -1,10 +1,20 @@
 # LifeSync development status
 
+## Hosted pilot · Verification open
+
+The owner approved free hosting in Singapore with a Mumbai database and public
+viewing with rights reserved on new work. Ten migrations applied. Verified
+runtime role membership and zero initial app users. Local checks passed for
+29 frontend tests, four HTTPS flows with simulated mail, nine deployment
+tests, 28 database tests and 61 API tests. The hosted image passed its
+512 MiB rehearsal. Remaining gates include live routing, email delivery,
+load, recovery and privacy review.
+
 This source snapshot contains the First Light interface and local Planify
 workflow. The [README](README.md) lists setup and verification commands.
 See [known limitations](docs/KNOWN_ISSUES.md) before staging.
 
-## Open-source release checks
+## Initial MIT release checks
 
 The public checkout passed 29 web tests, 8 deployment tests, linting,
 type checking and a production frontend build. The research suite initially

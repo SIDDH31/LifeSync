@@ -1,5 +1,12 @@
 # Known issues
 
+## Hosted pilot
+
+Public registration is blocked by the default email sender. Numeric code
+delivery and returning sign-in need live verification. The free environment
+can sleep or pause. Capacity, recovery, retention operations and operational
+alerts remain unverified. Keep records fictional. See the [runbook](DEPLOYMENT.md#free-hosted-pilot).
+
 ## Staging
 
 The release rehearsal uses disposable PostgreSQL and local TLS. Hosted

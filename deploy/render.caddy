@@ -1,0 +1,13 @@
+# Render terminates public TLS. The API is bound to loopback only.
+@wrongHost not host {$RENDER_EXTERNAL_HOSTNAME}
+handle @wrongHost {
+    respond 421
+}
+handle /_ready {
+    rewrite * /health/ready
+    reverse_proxy 127.0.0.1:8000
+}
+@insecure not header X-Forwarded-Proto https
+handle @insecure {
+    respond 400
+}

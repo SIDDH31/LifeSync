@@ -6,11 +6,12 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from unittest.mock import patch
 
 from cryptography.fernet import Fernet
 
+from deploy.hosted import configure
 from deploy.preflight import check_config, main
 from deploy.runtime import verified_dsn
 
@@ -47,6 +48,47 @@ class ReleaseChecks(unittest.TestCase):
                 },
             }
         }
+
+    def test_hosted_env_isolation(self):
+        env = self.env | {
+            "RENDER_EXTERNAL_HOSTNAME": "lifesync-test.onrender.com",
+            "LIFESYNC_DB_CA_PEM": "fixture",
+            "PRIVATE_BUILD_SETTING": "private-fixture",
+        }
+        with (
+            TemporaryDirectory() as folder,
+            patch("deploy.hosted.ssl.create_default_context"),
+        ):
+            api, web = configure(env, Path(folder))
+            self.assertEqual(
+                api["LIFESYNC_ORIGIN"], "https://lifesync-test.onrender.com"
+            )
+            self.assertIn("sslmode=verify-full", api["LIFESYNC_DATABASE_URL"])
+            self.assertEqual(web["LIFESYNC_UPSTREAM"], "127.0.0.1:8000")
+            self.assertNotIn("PRIVATE_BUILD_SETTING", api)
+            for name in (
+                "LIFESYNC_SESSION_KEY",
+                "LIFESYNC_DATABASE_URL",
+                "LIFESYNC_PUBLISHABLE_KEY",
+                "PRIVATE_BUILD_SETTING",
+            ):
+                self.assertNotIn(name, web)
+            for override in (
+                {"RENDER_EXTERNAL_HOSTNAME": "bad.example.org"},
+                {"PORT": "8000"},
+                {
+                    "LIFESYNC_DATABASE_URL": env["LIFESYNC_DATABASE_URL"].replace(
+                        "lifesync_runtime", "postgres"
+                    )
+                },
+                {
+                    "LIFESYNC_DATABASE_URL": env["LIFESYNC_DATABASE_URL"].replace(
+                        "db.example.org", "db.example.org:6543"
+                    )
+                },
+            ):
+                with self.assertRaises(ValueError):
+                    configure(env | override, Path(folder))
 
     def test_release_configuration(self):
         with patch("deploy.preflight.ssl.create_default_context") as ca:

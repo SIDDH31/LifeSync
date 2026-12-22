@@ -3,6 +3,7 @@ import { Brand, Theme } from "@/components/brand";
 export const metadata = { title: "Terms and Conditions · LifeSync" };
 
 export default function TermsPage() {
+  const pilot = process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1";
   return (
     <main className="mx-auto max-w-3xl px-6 pt-6 pb-16">
       <header className="row">
@@ -11,16 +12,33 @@ export default function TermsPage() {
       </header>
       <article className="mt-12 space-y-8 text-base leading-7">
         <div>
-          <p className="muted">Local edition · Updated 20 December 2026</p>
+          <p className="muted">
+            {pilot ? "Hosted pilot" : "Local edition"} · Updated 22 December
+            2026
+          </p>
           <h1 className="mt-2 text-4xl font-semibold tracking-tight">
             Terms and Conditions
           </h1>
           <p className="mt-4">
-            These terms cover LifeSync’s local planner, Planify and the demo.
-            Please read them before creating an account or using the app. If you
+            These terms cover LifeSync’s planner, Planify and the demo. Please
+            read them before creating an account or using the app. If you
             disagree, please don’t use LifeSync.
           </p>
         </div>
+        {pilot && (
+          <section>
+            <h2 className="mb-2 text-xl font-semibold">Hosted pilot</h2>
+            <p>
+              Use fictional planning records. Render serves the app. Supabase
+              handles sign-in and stores saved entries. Your email is used to
+              deliver sign-in codes. Unsaved Planify text stays in this browser.
+              If you attach Study ratings, they are sent to the service for a
+              comparison. Reviewed tasks and goals are sent when saved. The
+              pilot can pause or lose data. Avoid sensitive information and keep
+              a separate copy of anything important.
+            </p>
+          </section>
+        )}
         <section className="rounded-2xl bg-[var(--mint)] p-5">
           <h2 className="mb-2 text-xl font-semibold">AI disclaimer</h2>
           <p>

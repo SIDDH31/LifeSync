@@ -35,6 +35,7 @@ type Answer = {
   outline?: Pick<GoalDraft, "title" | "steps">;
   answer?: string;
 };
+const pilot = process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1";
 type Mode = "plan" | "ask";
 type Turn = {
   question: string;
@@ -341,11 +342,14 @@ export function Planify() {
     wait(true);
     let result: Answer = { source: "unavailable" };
     try {
-      if (!demo)
+      // Hosting has no generative model. Keep draft text in the browser.
+      if (!demo && (!pilot || study))
         result = await api.write<Answer>("POST", "/coach", {
-          message: thread.map((t) => t.question).join("\n"),
+          message: pilot
+            ? "Study comparison"
+            : thread.map((t) => t.question).join("\n"),
           mode,
-          context: reference(turns),
+          context: pilot ? undefined : reference(turns),
           study_history: study,
         });
     } catch (error) {
@@ -434,18 +438,20 @@ export function Planify() {
             <CalendarDays />
             Plan
           </button>
-          <button
-            type="button"
-            aria-pressed={mode === "ask"}
-            disabled={loading}
-            onClick={() => {
-              choose("ask");
-              input.current?.focus();
-            }}
-          >
-            <MessageCircle />
-            Ask
-          </button>
+          {!pilot && (
+            <button
+              type="button"
+              aria-pressed={mode === "ask"}
+              disabled={loading}
+              onClick={() => {
+                choose("ask");
+                input.current?.focus();
+              }}
+            >
+              <MessageCircle />
+              Ask
+            </button>
+          )}
         </div>
 
         <Button
@@ -617,7 +623,9 @@ export function Planify() {
                         ? "Rule-based plan"
                         : turns.at(-1)?.source === "unavailable"
                           ? "AI unavailable"
-                          : "Local AI if available"}
+                          : pilot
+                            ? "Rule-based plans"
+                            : "Local AI if available"}
               </small>
               {!demo && data.me.study_models && (
                 <button

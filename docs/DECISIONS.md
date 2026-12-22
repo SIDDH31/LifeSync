@@ -356,7 +356,7 @@ contract. No new application dependency or remote service was added.
 
 ## D029 · Open source and deployment boundaries
 
-This edition is a source snapshot under the MIT license. Operational
+The initial release at `e9b6b59` was distributed under the MIT license. Operational
 configuration, local research outputs and personal records remain outside
 the repository. See [third-party notices](../NOTICE.md) for exclusions.
 
@@ -364,6 +364,12 @@ Release Compose requires explicit images. The operator verifies digests,
 database identity, TLS settings and container boundaries before rollout.
 Only the disposable rehearsal supplies local image tags by default.
 No new hosting service, public endpoint or paid resource was authorized.
+
+## D030 · Public viewing · 22 December 2026
+
+The owner reserved rights to new work and retained public GitHub viewing.
+Previously distributed MIT material retains its grant. Keep the private
+development history separate. No paid service or overage was authorized.
 
 ## Decisions still needed
 
@@ -378,3 +384,11 @@ selection and reuse conditions are recorded in the [dataset register](DATASETS.m
    providers, retention and recovery limits, pilot eligibility and consent.
 3. Before exposing any model, register a real dataset and predeclare useful
    error, calibration and coverage criteria for the intended decisions.
+
+## D031 · Free hosted pilot
+
+The owner chose Singapore for the app and Mumbai for the database, with
+no paid resources. Use one Render web service and Supabase Free. Keep
+deployments manual, credentials outside Git and the language model local.
+The free tiers constrain email, memory and availability. Wider access
+depends on verified mail, operational checks and a privacy review.

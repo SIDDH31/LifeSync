@@ -1,7 +1,44 @@
 # LifeSync release and recovery guide
 
-**21 December 2026 · Local rehearsal only.** No cloud account, infrastructure,
-domain, provider email, registry publication or paid service was provisioned.
+## Free hosted pilot
+
+Use a free Render web service in Singapore and Supabase Free in Mumbai.
+Keep the workspace without a payment method, automatic deployment off and
+builds within quota. Use fictional records only. The [free web instance](https://render.com/docs/free)
+sleeps after 15 idle minutes. [Supabase Free](https://supabase.com/pricing)
+can pause inactive projects. Keep independent encrypted backups before
+relying on stored data. No uptime or recovery guarantee is implied.
+
+1. Apply the reviewed migrations in order with the release migration ledger.
+   Use [the runtime role](../deploy/runtime-role.sql) with a separate random
+   login password. Verify that this role can assume only the application
+   privileges it needs. Keep owner credentials off Render.
+2. In Supabase Auth set **Confirm sign up** and **Magic link or OTP** to
+   include `{{ .Token }}` in place of redirect links. Set Site URL to the
+   HTTPS origin after allocation. [Default email](https://supabase.com/docs/guides/auth/auth-smtp)
+   is limited to team addresses and currently two messages per hour.
+   Verify registration and returning sign-in before inviting testers.
+   Wider registration needs a verified sender and abuse controls.
+3. Use one Docker service with [these settings](../render.yaml). Set the
+   five variables privately on Render. Use the session pooler on 5432,
+   `lifesync_runtime.<project-ref>` and a URL-encoded password for
+   `LIFESYNC_DATABASE_URL`. Provide the Supabase CA PEM in
+   `LIFESYNC_DB_CA_PEM` (literal `\n` is accepted), project URL, publishable
+   key and a new Fernet session key. Never use the service-role key.
+   Render supplies the public host and port.
+4. Deploy a reviewed commit. Check `/_ready`, HTTPS, anonymous denial on
+   `/api/v1/tasks`, the demo and cookie flags. Check database permissions,
+   sign-in, sign-out, isolation and recovery before widening access. Revert to
+   a known compatible image if necessary. A code rollback does not undo SQL.
+5. For a local resource check set `LIFESYNC_HOSTED_CHECK=1` when running
+   the rehearsal below. This exercises a 512 MiB container with a local
+   database. It cannot validate hosted mail or sustained traffic.
+
+The free build excludes language-model downloads and external chat. Rule-based
+drafts run in the browser. Only explicit study comparisons call the coach
+endpoint. Saved tasks and other account entries still use the API.
+
+**Original Compose rehearsal · 21 December 2026.**
 The existing design uses one HTTPS origin, a static client, a private
 FastAPI process and PostgreSQL. The [Compose example](../compose.yaml)
 implements that topology on a single Linux host. The hosting choices below
@@ -18,7 +55,7 @@ Its terminal mailbox and dedicated local certificates are for a private
 computer. Keep `compose.daily.yaml` separate from release infrastructure.
 
 See the [Phase 14.3 delivery study](PLANIFY_DELIVERY.md) for measured
-client sizes, model options and sign-up constraints. No provider was chosen.
+client sizes, model options and sign-up constraints. The study predates the pilot.
 
 ## Hosting decision
 

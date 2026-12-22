@@ -1,8 +1,9 @@
 # LifeSync attribution and scope
 
-The [MIT license](LICENSE) applies to the original LifeSync source code,
-original documentation and procedural artwork. It does not change licenses
-on third-party software, research data, fonts, icons or external models.
+See [current rights](LICENSE) and the
+[initial MIT grant](https://github.com/SIDDH31/LifeSync/blob/e9b6b592c2cdf88221fa269968cdca8df2abfe04/LICENSE).
+The current notice leaves earlier grants and third-party terms intact.
+Software, research data, fonts, icons and external models retain their own terms.
 
 ## Research comparisons
 

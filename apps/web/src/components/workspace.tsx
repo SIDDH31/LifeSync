@@ -1,7 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+} from "react";
 import {
   LayoutDashboard,
   Target,
@@ -164,7 +170,8 @@ function Provider({
       clearInterval(checkDay);
     };
   }, [busy, current, dialog, refresh, running, demo]);
-  useEffect(() => {
+  // Bind shortcuts before the first visible frame of the new screen.
+  useLayoutEffect(() => {
     if (!current || dialog || failure || menu || palette || busy) return;
     let prefix = 0;
     function key(e: KeyboardEvent) {
