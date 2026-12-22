@@ -1,5 +1,12 @@
 # LifeSync changelog
 
+## Hosted GitHub authentication and static public site
+
+- Added browser-bound GitHub sign-in, first-use onboarding, session rotation
+  and a retry path for canceled or expired attempts.
+- Kept the local email workflow. Added an independent public build and
+  browser checks for account links, sample data and terms.
+
 ## Public viewing and hosted pilot
 
 - Reserved rights on new work while preserving the initial MIT grant.

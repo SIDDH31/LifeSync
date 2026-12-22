@@ -2,10 +2,16 @@
 
 ## Hosted pilot
 
-Public registration is blocked by the default email sender. Numeric code
-delivery and returning sign-in need live verification. The free environment
+The pilot uses GitHub sign-in. Full account creation and subsequent login
+require a live GitHub user to complete consent. Email codes are disabled in
+the hosted build. The separate public site serves sample data only. The free environment
 can sleep or pause. Capacity, recovery, retention operations and operational
 alerts remain unverified. Keep records fictional. See the [runbook](DEPLOYMENT.md#free-hosted-pilot).
+
+One local consent update returned a database 503 during the GitHub integration
+test run. The error had no SQLSTATE. All 64 API tests passed on a fresh
+database. The cause remains unknown. If it recurs, correlate the request ID
+with database availability and connection timing without logging private data.
 
 ## Staging
 

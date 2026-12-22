@@ -1,13 +1,16 @@
 """HTTP adapters only. Domain changes go through owner-scoped services."""
 
+import re
 from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import RedirectResponse
 
 from . import coach, learning, plans
 from . import schemas as s
+from .common import Failure
 from .dependencies import ACTION, CREATE, EDIT, Current, Identity, Pagination
 from .sessions import COOKIE, unauthorized
 
@@ -25,6 +28,32 @@ def browser(response, issued):
 @router.get("/auth/csrf", tags=["Identity"])
 def bootstrap(identity: Identity, response: Response) -> s.Browser:
     return browser(response, identity.bootstrap())
+
+
+@router.post("/auth/github", tags=["Identity"])
+def github_start(identity: Identity, data: s.GitHubStart) -> s.GitHubRedirect:
+    return s.GitHubRedirect(url=identity.github_start(data.zone))
+
+
+@router.get("/auth/github/callback", tags=["Identity"], status_code=303)
+def github_callback(identity: Identity, request: Request) -> RedirectResponse:
+    codes = request.query_params.getlist("code")
+    failure = RedirectResponse("/login/?github=failed", status_code=303)
+    if (
+        "error" in request.query_params
+        or len(codes) != 1
+        or not re.fullmatch(r"[a-zA-Z0-9_-]{16,256}", codes[0])
+    ):
+        return failure
+    try:
+        issued, new_user = identity.github_finish(codes[0])
+    except Failure:
+        return failure
+    response = RedirectResponse(
+        "/onboarding/" if new_user else "/recommendations/", status_code=303
+    )
+    browser(response, issued)
+    return response
 
 
 @router.post("/auth/register", tags=["Identity"], status_code=202)

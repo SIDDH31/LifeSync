@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
+    "build:public": "npm run build && node tools/public-site.mjs",
     "postbuild": "node tools/export-segments.mjs",
     "lint": "eslint src tests",
     "test": "playwright test",

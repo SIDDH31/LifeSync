@@ -11,3 +11,23 @@ handle /_ready {
 handle @insecure {
     respond 400
 }
+
+# Supabase returns the single-use PKCE code to the configured site root.
+# Keep the query out of the static client and redirect to a clean path.
+@oauthCode {
+    path /
+    query code=*
+}
+@oauthError {
+    path /
+    query error=*
+}
+handle @oauthCode {
+    rewrite * /api/v1/auth/github/callback
+    reverse_proxy 127.0.0.1:8000 {
+        header_up X-Forwarded-Proto https
+    }
+}
+handle @oauthError {
+    redir * /login/?github=failed 303
+}

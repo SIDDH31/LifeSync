@@ -39,6 +39,11 @@ def check_hosted(port):
             require(
                 response.status == expected, f"Hosted {path} returned {response.status}"
             )
+            if expected == 303:
+                require(
+                    response.getheader("Location") == "/login/?github=failed",
+                    "OAuth cancellation must return to a clean sign-in URL",
+                )
             if path == "/" and expected == 200:
                 require(
                     b"LifeSync" in body
@@ -64,6 +69,10 @@ def check_hosted(port):
         raise RuntimeError("Hosted container readiness failed")
     for path in ("/", "/register/", "/demo/recommendations/", "/api/v1/auth/csrf"):
         request(path, 200)
+    request("/?code=invalid", 303)
+    request("/?error=access_denied", 303)
+    request("/?code=invalid", 400, scheme="http")
+    request("/?code=invalid", 421, host="wrong.invalid")
     request("/api/v1/tasks", 401)
     request("/docs", 404)
     request("/", 421, host="wrong.invalid")

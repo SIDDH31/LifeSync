@@ -1,5 +1,21 @@
 # Learning notes
 
+## Browser-bound GitHub sign-in
+
+PKCE links a short-lived authorization code to the browser that began
+sign-in. FastAPI creates a random verifier and stores it encrypted in the
+anonymous session. Only its SHA-256 challenge goes to Supabase. GitHub
+returns to Supabase, which redirects to the account site's root. Caddy
+sends the code to FastAPI before the static page loads. The server exchanges
+the code together with its original verifier and checks the provider's
+user record. It rotates the session cookie and redirects to a clean URL.
+A second tab starting sign-in replaces the first pending attempt.
+
+The public site can stay responsive while the API sleeps because it serves
+files and fictional demo data. Opening the account site is a normal page
+navigation. It keeps the cookie scoped to that host and lets FastAPI check
+the origin of every write without opening cross-site access.
+
 These notes connect the product goals to computer science and data science.
 Examples are illustrative unless tied to a documented check. Phase 3 ran
 preprocessing and Phase 4 tested data collection. Phase 5 trained offline

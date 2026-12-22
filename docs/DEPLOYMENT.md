@@ -13,12 +13,11 @@ relying on stored data. No uptime or recovery guarantee is implied.
    Use [the runtime role](../deploy/runtime-role.sql) with a separate random
    login password. Verify that this role can assume only the application
    privileges it needs. Keep owner credentials off Render.
-2. In Supabase Auth set **Confirm sign up** and **Magic link or OTP** to
-   include `{{ .Token }}` in place of redirect links. Set Site URL to the
-   HTTPS origin after allocation. [Default email](https://supabase.com/docs/guides/auth/auth-smtp)
-   is limited to team addresses and currently two messages per hour.
-   Verify registration and returning sign-in before inviting testers.
-   Wider registration needs a verified sender and abuse controls.
+2. Configure the [GitHub provider](https://supabase.com/docs/guides/auth/social-login/auth-github)
+   in Supabase. The OAuth app callback is the Supabase project URL plus
+   `/auth/v1/callback`. The Supabase Site URL must be the **web service**
+   HTTPS origin. Store the OAuth secret only in Supabase. The hosted launcher
+   selects GitHub-only authentication. The local email workflow is unchanged.
 3. Use one Docker service with [these settings](../render.yaml). Set the
    five variables privately on Render. Use the session pooler on 5432,
    `lifesync_runtime.<project-ref>` and a URL-encoded password for
@@ -37,6 +36,21 @@ relying on stored data. No uptime or recovery guarantee is implied.
 The free build excludes language-model downloads and external chat. Rule-based
 drafts run in the browser. Only explicit study comparisons call the coach
 endpoint. Saved tasks and other account entries still use the API.
+
+### Public frontend
+
+Deploy a separate free Render Static Site from the same reviewed commit,
+with automatic deployment off. Set the root to `apps/web`, Node to 24,
+`SKIP_INSTALL_DEPS=true`, `NEXT_PUBLIC_LIFESYNC_PILOT=1` and
+`NEXT_PUBLIC_LIFESYNC_APP_ORIGIN` to the HTTPS web service origin without
+a trailing slash. These are public build settings. Never copy backend
+credentials to the static site. Build with `npm ci && npm run build:public`
+and publish only `out/public-site`. No catch-all rewrite is needed.
+Verify both origins from the repo root with
+`node deploy/check-public.cjs <public-origin> <app-origin>`.
+The public site has no account callback, API proxy or database access.
+A cold web service can still delay opening the workspace. If a static
+release fails, the web service also serves the full frontend.
 
 **Original Compose rehearsal · 21 December 2026.**
 The existing design uses one HTTPS origin, a static client, a private

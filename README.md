@@ -1,7 +1,8 @@
 # LifeSync
 
-**Hosted pilot** · The public demo uses sample records. Only project team
-members can currently receive sign-in codes. Signed-in entries persist online.
+**Hosted pilot** · [Sign in with GitHub](https://lifesync-planner.onrender.com/login/)
+or explore the sample demo without an account. The first sign-in creates a
+LifeSync profile. The app may take a minute to wake. Saved entries persist online.
 Use fictional data. Planify drafts plans with browser rules and supports optional
 study comparisons. The local chat model stays on the desktop. See the
 [hosted setup and limits](docs/DEPLOYMENT.md#free-hosted-pilot).
@@ -67,7 +68,7 @@ production personal forecasts await validation. Use fictional data during the ho
   Personal models depend on consent and validation.
 - Pause and resume the focus countdown. Pausing preserves the original session end.
 
-- Register by email code, set a time zone and working hours, and opt into personal learning.
+- Sign in with GitHub in the pilot or an email code locally, set a time zone and working hours, and opt into personal learning.
 - Manage tasks, deadlines, habits, sleep, mood, energy and focus sessions.
 - Preview a day or week around busy periods and fixed work. Edit, accept,
   reject or release a plan. Compare the result with priority-first scheduling.
@@ -85,7 +86,7 @@ production personal forecasts await validation. Use fictional data during the ho
 flowchart LR
     B[Browser] -->|HTTPS| W[Caddy and Next.js export]
     W -->|Same origin API| A[FastAPI]
-    A -->|Email codes| I[Supabase Auth]
+    A -->|GitHub via PKCE or local email codes| I[Supabase Auth]
     A -->|Transaction scoped to one account| P[(PostgreSQL)]
     A --> S[OR-Tools scheduler]
     A --> F[Personal inference and rules]

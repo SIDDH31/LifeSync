@@ -17,6 +17,7 @@ class Settings:
     supabase: str
     publishable_key: str = field(repr=False)
     session_key: str = field(repr=False)
+    github_only: bool = False
 
     def __post_init__(self):
         for value in (self.origin, self.supabase):
@@ -50,7 +51,8 @@ class Settings:
                     "PUBLISHABLE_KEY",
                     "SESSION_KEY",
                 )
-            )
+            ),
+            github_only=os.environ.get("LIFESYNC_GITHUB_ONLY") == "1",
         )
 
 

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { accountPath } from "@/lib/account";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useState,
@@ -218,7 +219,7 @@ function Provider({
           <Brand />
           <p role="alert">{failure}</p>
           <Button onClick={() => location.reload()}>Retry</Button>
-          <Link href="/login/">Log in</Link>
+          <Link href={accountPath("/login/")}>Log in</Link>
           <Link href="/demo/recommendations/">Explore sample data</Link>
         </div>
       </main>

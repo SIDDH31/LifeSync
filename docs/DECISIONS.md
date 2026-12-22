@@ -392,3 +392,12 @@ no paid resources. Use one Render web service and Supabase Free. Keep
 deployments manual, credentials outside Git and the language model local.
 The free tiers constrain email, memory and availability. Wider access
 depends on verified mail, operational checks and a privacy review.
+
+## D032 · Hosted GitHub access and public frontend
+
+The owner selected GitHub through Supabase after default email proved
+unsuitable and approved separate hosting where beneficial. Put the public
+export on the free static CDN and retain the signed-in client and API at
+one origin. This avoids asking unrelated websites to share cookies and
+keeps the demo usable during backend sleep. Sign-in still needs the web
+service. No new paid services, database schema or authentication libraries.

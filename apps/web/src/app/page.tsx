@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { accountPath } from "@/lib/account";
 import {
   ArrowRight,
   ChevronDown,
@@ -533,8 +534,8 @@ export default function Landing() {
           </nav>
           <div className="row">
             <Theme />
-            <Link href="/login/">Sign in</Link>
-            <Link className="ink-button" href="/register/">
+            <Link href={accountPath("/login/")}>Sign in</Link>
+            <Link className="ink-button" href={accountPath("/register/")}>
               Get started <ArrowRight />
             </Link>
           </div>
@@ -560,7 +561,7 @@ export default function Landing() {
             time to breathe.
           </p>
           <div className="hero-buttons">
-            <Link href="/register/" className="ember-button">
+            <Link href={accountPath("/register/")} className="ember-button">
               Start free <ArrowRight />
             </Link>
             <a href="#how">
@@ -589,7 +590,7 @@ export default function Landing() {
           Start with one <em>honest plan.</em>
         </h2>
         <div className="hero-buttons">
-          <Link className="ember-button" href="/register/">
+          <Link className="ember-button" href={accountPath("/register/")}>
             Start free <ArrowRight />
           </Link>
           <Link href="/demo/recommendations/">Explore demo</Link>
@@ -603,7 +604,7 @@ export default function Landing() {
         <div className="row">
           <Brand />
           <a href="#faq">Privacy &amp; FAQ</a>
-          <Link href="/login/">Sign in</Link>
+          <Link href={accountPath("/login/")}>Sign in</Link>
         </div>
         <PlanningNotice />
       </footer>

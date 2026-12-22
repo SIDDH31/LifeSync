@@ -1,5 +1,6 @@
-"""Opaque server sessions and browser-bound email challenges."""
+"""Opaque server sessions and browser-bound sign-in challenges."""
 
+import base64
 import hashlib
 import hmac
 import json
@@ -77,6 +78,7 @@ class Auth:
         self.raw = raw
         self.csrf = csrf
         self.client = client
+        self.github_only = settings.github_only
         self.key = settings.session_key.encode()
         self.cipher = Fernet(self.key)
 
@@ -111,15 +113,57 @@ class Auth:
             self.db.execute("SELECT lifesync_web.sweep()")
             return self.store.issue()
 
+    def check_zone(self, zone):
+        if not self.db.execute("SELECT valid_zone(%s) AS valid", (zone,)).fetchone()[
+            "valid"
+        ]:
+            raise Failure(422, "invalid_zone", "Unknown time zone")
+
+    def github_start(self, zone):
+        if not self.github_only:
+            raise Failure(404, "disabled", "GitHub sign-in unavailable")
+        verifier = secrets.token_urlsafe(48)
+        digest = hashlib.sha256(verifier.encode("ascii")).digest()
+        with self.db.transaction():
+            row = self.checked(False)
+            self.check_zone(zone)
+            self.store.limit(self.digest("github:" + self.client), 30, 60)
+            self.db.execute(
+                """UPDATE lifesync_web.sessions SET sealed=%s, attempts=0,
+                expires=now()+interval '10 minutes', idle_until=now()+interval '10 minutes'
+                WHERE digest=%s""",
+                (self.seal({"verifier": verifier, "zone": zone}), row["digest"]),
+            )
+        return self.provider.github_url(
+            base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+        )
+
+    def github_finish(self, code):
+        if not self.github_only:
+            raise unauthorized()
+        with self.db.transaction():
+            row = self.checked(False)
+            if not row["sealed"] or row["attempts"]:
+                raise unauthorized()
+            challenge = self.read(row["sealed"])
+            if "verifier" not in challenge:
+                raise unauthorized()
+            # Consume this attempt before contacting Supabase. A retry starts fresh.
+            self.db.execute(
+                "UPDATE lifesync_web.sessions SET attempts=1 WHERE digest=%s",
+                (row["digest"],),
+            )
+        subject, pair = self.provider.github_exchange(code, challenge["verifier"])
+        return self.finish(row, subject, pair, True, challenge["zone"])
+
     def send(self, email, register, zone):
+        if self.github_only:
+            raise Failure(404, "disabled", "Email sign-in unavailable")
         with self.db.transaction():
             row = self.checked(False)
             self.store.limit(self.digest("mail:" + self.client), 20, 60)
             self.store.limit(self.digest("email:" + email.casefold()), 1, 60)
-            if not self.db.execute(
-                "SELECT valid_zone(%s) AS valid", (zone,)
-            ).fetchone()["valid"]:
-                raise Failure(422, "invalid_zone", "Unknown time zone")
+            self.check_zone(zone)
             self.db.execute(
                 """UPDATE lifesync_web.sessions SET sealed=%s, attempts=0
                 WHERE digest=%s""",
@@ -131,6 +175,8 @@ class Auth:
         self.provider.request_code(email, register)
 
     def verify(self, code):
+        if self.github_only:
+            raise unauthorized()
         with self.db.transaction():
             row = self.checked(False)
             if not row["sealed"]:
@@ -142,7 +188,15 @@ class Auth:
                 (row["digest"],),
             )
             challenge = self.read(row["sealed"])
+        if "email" not in challenge:
+            raise unauthorized()
         subject, pair = self.provider.verify(challenge["email"], code)
+        issued, _ = self.finish(
+            row, subject, pair, challenge["register"], challenge["zone"]
+        )
+        return issued
+
+    def finish(self, row, subject, pair, register, zone):
         with owner_transaction(self.db, subject):
             current = self.checked(False)
             if current["sealed"] != row["sealed"]:
@@ -150,16 +204,17 @@ class Auth:
             self.db.execute(
                 "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (str(subject),)
             )
-            if not self.db.execute(
+            new_user = not self.db.execute(
                 "SELECT 1 FROM users WHERE user_id=subject() AND NOT synthetic"
-            ).fetchone():
-                if not challenge["register"]:
+            ).fetchone()
+            if new_user:
+                if not register:
                     raise unauthorized()
-                self.db.execute("SELECT provision(%s)", (challenge["zone"],))
+                self.db.execute("SELECT provision(%s)", (zone,))
             self.store.remove()
             return self.store.issue(
                 subject, self.seal(pair.model_dump()), pair.expires_in
-            )
+            ), new_user
 
     def authenticate(self):
         # Commit revocation even when the caller will receive a 401.

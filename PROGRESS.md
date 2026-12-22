@@ -7,8 +7,18 @@ viewing with rights reserved on new work. Ten migrations applied. Verified
 runtime role membership and zero initial app users. Local checks passed for
 29 frontend tests, four HTTPS flows with simulated mail, nine deployment
 tests, 28 database tests and 61 API tests. The hosted image passed its
-512 MiB rehearsal. Remaining gates include live routing, email delivery,
-load, recovery and privacy review.
+512 MiB rehearsal. The first deployment passed readiness, session bootstrap
+and anonymous task denial. The owner then approved GitHub sign-in through
+Supabase and separate hosting where useful. The public export excludes
+account pages. Full GitHub consent, load, recovery and privacy review remain open.
+
+The GitHub and CDN update passed 29 browser tests, nine deployment tests,
+four API review checks and 64 API tests on rerun. The first API run had one
+503 on ML consent that did not recur. Public build checks passed at 390 and
+1440 pixels. Frontend lint, type checking, Python lint, production builds,
+the 512 MiB routing rehearsal and disposable restore passed. Tests simulate
+provider responses. A live Supabase authorization request redirected to
+GitHub with email scope.
 
 This source snapshot contains the First Light interface and local Planify
 workflow. The [README](README.md) lists setup and verification commands.

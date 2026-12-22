@@ -1,10 +1,14 @@
 """Full HTTP stack against disposable PostgreSQL. Only the external provider is simulated."""
 
+import base64
+import hashlib
 import json
 import secrets
 import unittest
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import httpx
@@ -44,6 +48,8 @@ class ProviderFixture:
         self.calls = []
         self.mismatch = False
         self.outage = False
+        self.pkce = {}
+        self.linked = "github"
 
     def __call__(self, req):
         assert req.headers["apikey"] == "sb_publishable_fixture"
@@ -62,6 +68,7 @@ class ProviderFixture:
                 200,
                 json={
                     "email": email,
+                    "identities": [{"provider": self.linked}],
                     "id": str(uuid4()) if self.mismatch else self.users[email],
                     "email_confirmed_at": "2026-01-01T00:00:00Z",
                 },
@@ -74,6 +81,20 @@ class ProviderFixture:
             email = body["email"]
             if body["token"] != self.code or email not in self.users:
                 return httpx.Response(403)
+        elif op == "token" and req.url.params["grant_type"] == "pkce":
+            code = body["auth_code"]
+            challenge = (
+                base64.urlsafe_b64encode(
+                    hashlib.sha256(body["code_verifier"].encode()).digest()
+                )
+                .rstrip(b"=")
+                .decode()
+            )
+            if self.pkce.get(code) != challenge:
+                return httpx.Response(400)
+            del self.pkce[code]
+            email = "github@example.com"
+            self.users.setdefault(email, str(uuid4()))
         else:
             assert op == "token" and req.url.params["grant_type"] == "refresh_token"
             email = self.refresh.pop(body["refresh_token"])
@@ -157,6 +178,93 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn("access_token", r.text)
         client.headers["X-CSRF-Token"] = r.json()["csrf_token"]
         return email
+
+    def github_mode(self):
+        self.app.state.settings = replace(self.settings, github_only=True)
+
+    def github_begin(self, client=None):
+        result = self.call(
+            "POST", "/auth/github", 200, {"zone": "Asia/Kolkata"}, client=client
+        )
+        url = urlsplit(result.json()["url"])
+        self.assertEqual(
+            (url.scheme, url.netloc, url.path),
+            ("https", "auth.example", "/auth/v1/authorize"),
+        )
+        args = parse_qs(url.query)
+        self.assertEqual(args["provider"], ["github"])
+        self.assertEqual(args["redirect_to"], [ORIGIN + "/"])
+        self.assertEqual(args["code_challenge_method"], ["s256"])
+        self.assertNotIn("verifier", url.query)
+        code = str(uuid4())
+        self.provider.pkce[code] = args["code_challenge"][0]
+        return code
+
+    def callback(self, code, expected="/login/?github=failed", client=None):
+        response = (client or self.client).get(
+            PREFIX + "/auth/github/callback?code=" + code, follow_redirects=False
+        )
+        self.assertEqual(response.status_code, 303, response.text)
+        self.assertEqual(response.headers["location"], expected)
+        self.assertIn("no-store", response.headers["cache-control"])
+        self.assertNotIn(code, response.text)
+        return response
+
+    def test_github_signup_return_and_cookie_rotation(self):
+        self.github_mode()
+        cookie = self.client.cookies[COOKIE]
+        code = self.github_begin()
+        with self.assertLogs("lifesync", level="INFO") as log:
+            response = self.callback(code, "/onboarding/")
+        self.assertNotIn(code, "".join(log.output))
+        self.assertNotEqual(cookie, self.client.cookies[COOKIE])
+        self.assertIn("HttpOnly", response.headers["set-cookie"])
+        self.assertIn("Secure", response.headers["set-cookie"])
+        self.client.headers.pop("X-CSRF-Token")
+        state = self.call("GET", "/auth/csrf").json()
+        self.assertTrue(state["authenticated"])
+        self.client.headers["X-CSRF-Token"] = state["csrf_token"]
+        self.call("GET", "/me")
+        self.callback(code)
+        self.call("POST", "/auth/logout", 204, {})
+        other = self.browser()
+        self.callback(self.github_begin(other), "/recommendations/", other)
+
+    def test_github_requires_browser_and_valid_single_use_proof(self):
+        self.github_mode()
+        code = self.github_begin()
+        self.callback(code, client=self.browser())
+        self.callback(code + "&code=" + code)
+        self.callback(code + "&error=access_denied")
+        self.assertNotIn("token", self.provider.calls)
+        newer = self.github_begin()
+        self.callback(code)
+        self.callback(newer)
+        self.assertEqual(self.provider.calls.count("token"), 1)
+        self.provider.linked = "email"
+        self.callback(self.github_begin())
+        self.assertFalse(self.call("GET", "/auth/csrf").json()["authenticated"])
+        code = self.github_begin()
+        self.db.execute(
+            "UPDATE lifesync_web.sessions SET expires=now()-interval '1 minute' WHERE digest=%s",
+            (hashlib.sha256(self.client.cookies[COOKIE].encode()).hexdigest(),),
+        )
+        self.callback(code)
+        self.assertEqual(self.provider.calls.count("token"), 2)
+
+    def test_github_guards_and_outage(self):
+        path = "/auth/github"
+        self.call("POST", path, 404, {"zone": "UTC"})
+        self.github_mode()
+        self.call("POST", "/auth/login", 404, {"email": "test@example.com"})
+        self.call("POST", path, 403, {"zone": "UTC"}, {"X-CSRF-Token": "invalid"})
+        self.call("POST", path, 422, {"zone": "unknown"})
+        self.call(
+            "POST", path, 422, {"zone": "UTC", "redirect_to": "https://example.org"}
+        )
+        self.provider.outage = True
+        self.callback(self.github_begin())
+        self.assertFalse(self.call("GET", "/auth/csrf").json()["authenticated"])
 
     def test_auth_guards_logout_and_login(self):
         self.assertFalse(self.call("GET", "/auth/csrf").json()["authenticated"])

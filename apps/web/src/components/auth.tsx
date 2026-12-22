@@ -8,6 +8,7 @@ import { errorText } from "@/lib/model";
 import { Brand, Theme } from "./brand";
 import { TermsLink } from "./terms";
 import { Button } from "./ui/button";
+const hosted = process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1";
 const localMail = process.env.NEXT_PUBLIC_LIFESYNC_LOCAL_MAIL === "1";
 export function Auth({ register }: { register: boolean }) {
   const router = useRouter();
@@ -34,6 +35,15 @@ export function Auth({ register }: { register: boolean }) {
         if (active) {
           setSignedIn(value);
           if (value) setError("");
+          else if (
+            hosted &&
+            new URLSearchParams(window.location.search).has("github")
+          ) {
+            setError(
+              "GitHub sign-in didn’t finish. Try again in this browser.",
+            );
+            window.history.replaceState(null, "", window.location.pathname);
+          }
         }
       },
       (e) => {
@@ -64,7 +74,9 @@ export function Auth({ register }: { register: boolean }) {
       (e.code === "session_required" || e.code === "csrf")
     ) {
       restart(
-        "The sign-in session changed or expired. Request a new code to continue.",
+        hosted
+          ? "Your sign-in session expired. Continue with GitHub again."
+          : "The sign-in session changed or expired. Request a new code to continue.",
       );
     } else {
       setError(errorText(e));
@@ -79,6 +91,20 @@ export function Auth({ register }: { register: boolean }) {
     } catch (e) {
       handleFailure(e);
     } finally {
+      setBusy(false);
+    }
+  }
+  async function github() {
+    if (busy || signedIn !== false) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { url } = await api.write<{ url: string }>("POST", "/auth/github", {
+        zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      });
+      window.location.assign(url);
+    } catch (e) {
+      handleFailure(e);
       setBusy(false);
     }
   }
@@ -121,9 +147,7 @@ export function Auth({ register }: { register: boolean }) {
         </p>
       </div>
       <div className="sheet">
-        <div className="badge">
-          <Mail />
-        </div>
+        <div className="badge">{hosted ? <ArrowRight /> : <Mail />}</div>
         {signedIn === null ? (
           <p role="status">Checking your session…</p>
         ) : signedIn ? (
@@ -143,6 +167,24 @@ export function Auth({ register }: { register: boolean }) {
             <Button variant="outline" disabled={busy} onClick={switchAccount}>
               Sign out and switch accounts
             </Button>
+          </div>
+        ) : hosted ? (
+          <div className="stack">
+            <h1>{register ? "Join LifeSync" : "Welcome back"}</h1>
+            <p>
+              Sign in with GitHub. Your first visit creates a LifeSync account.
+            </p>
+            <Button disabled={busy} onClick={github}>
+              {busy ? "Opening GitHub…" : "Continue with GitHub"} <ArrowRight />
+            </Button>
+            {error && <p role="alert">{error}</p>}
+            <small>
+              By continuing, you agree to the <TermsLink />.
+            </small>
+            <p>
+              Hosted pilot · Use fictional records. Saved entries are stored
+              online.
+            </p>
           </div>
         ) : (
           <>
@@ -177,14 +219,6 @@ export function Auth({ register }: { register: boolean }) {
                 (register ? "create your LifeSync account." : "sign you in.")
               )}
             </p>
-            {process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1" && !sent && (
-              <p>
-                Hosted pilot · Only project team members can receive codes.
-                Everyone can try the demo below. Use fictional records here
-                because signed-in entries are stored online.{" "}
-                <Link href="/terms/">How data is handled</Link>
-              </p>
-            )}
             <form
               className="stack"
               onSubmit={(e) => {
@@ -262,7 +296,7 @@ export function Auth({ register }: { register: boolean }) {
           </>
         )}
         <Link href="/demo/recommendations/">Explore the demo →</Link>
-        {(!register || sent || signedIn !== false) && (
+        {((!hosted && (!register || sent)) || signedIn !== false) && (
           <small className="mt-4 block">
             <TermsLink />
           </small>

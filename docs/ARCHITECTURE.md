@@ -1,6 +1,11 @@
 # LifeSync system architecture
 
-**Hosted pilot.** Render (Singapore) terminates TLS. Caddy serves the static
+**Hosted pilot.** A separate Render Static Site serves the landing page,
+sample demo and terms from a CDN. Its account links navigate to the web
+service. No credentialed cross-origin requests are needed. The web service
+handles GitHub sign-in via Supabase PKCE, sets a host-only session cookie
+and serves the signed-in workspace under the API origin.
+Render (Singapore) terminates TLS. Caddy serves the static
 site and proxies API traffic to a loopback-only FastAPI process in the same
 container. FastAPI verifies identities with Supabase Auth and connects to
 PostgreSQL in Mumbai over verified TLS. The [pilot runbook](DEPLOYMENT.md#free-hosted-pilot)

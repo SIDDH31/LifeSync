@@ -1,5 +1,6 @@
 """Supabase Auth HTTP boundary. Only a verified /user response supplies identity."""
 
+from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx
@@ -20,9 +21,18 @@ class Identity(BaseModel):
     email_confirmed_at: str = Field(min_length=1)
 
 
+class LinkedIdentity(BaseModel):
+    provider: str
+
+
+class GitHubIdentity(Identity):
+    identities: list[LinkedIdentity]
+
+
 class Provider:
     def __init__(self, settings, transport=None):
         self.url = settings.supabase + "/auth/v1/"
+        self.origin = settings.origin
         self.key = settings.publishable_key
         self.transport = transport
 
@@ -65,6 +75,31 @@ class Provider:
         if identity.email.casefold() != email.casefold():
             raise Failure(401, "invalid_identity", "Verification failed")
         return identity.id, pair
+
+    def github_url(self, challenge):
+        return (
+            self.url
+            + "authorize?"
+            + urlencode(
+                {
+                    "provider": "github",
+                    "redirect_to": self.origin + "/",
+                    "code_challenge_method": "s256",
+                    "code_challenge": challenge,
+                }
+            )
+        )
+
+    def github_exchange(self, code, verifier):
+        pair = self.call(
+            "token?grant_type=pkce",
+            {"auth_code": code, "code_verifier": verifier},
+            model=Tokens,
+        )
+        user = self.call("user", access=pair.access_token, model=GitHubIdentity)
+        if not any(identity.provider == "github" for identity in user.identities):
+            raise Failure(401, "invalid_identity", "GitHub verification failed")
+        return user.id, pair
 
     def refresh(self, token):
         pair = self.call(
