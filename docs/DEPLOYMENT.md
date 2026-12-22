@@ -1,5 +1,16 @@
 # LifeSync release and recovery guide
 
+## Phase 15
+
+Leave disabled until a dedicated [Workers Free account](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+is verified with no paid upgrade. For testing, set LIFESYNC_CF_ACCOUNT and
+LIFESYNC_CF_TOKEN as private backend environment variables with only the
+necessary Workers AI permission. Set LIFESYNC_CLOUD_FREE_CONFIRMED=1 only
+after verifying the plan manually. This flag cannot detect billing changes.
+Unset it and restart to disable. The guard allows ten calls per user and
+100 total per process per UTC day. Never put the token in frontend settings.
+Test synthetic prompts and fallback before rolling out.
+
 ## Free hosted pilot
 
 Use a free Render web service in Singapore and Supabase Free in Mumbai.

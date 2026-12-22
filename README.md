@@ -2,6 +2,9 @@
 
 [Open LifeSync](https://lifesync-web-kheg.onrender.com/) · [Try the demo](https://lifesync-web-kheg.onrender.com/demo/recommendations/)
 
+**Phase 15 preview** · Optional cloud chat is disabled pending
+[free-tier verification](docs/DEPLOYMENT.md#phase-15).
+
 **Hosted pilot** · [Sign in with Google or GitHub](https://lifesync-planner.onrender.com/login/)
 or explore the sample demo without an account. The first sign-in creates a
 LifeSync profile. The app may take a minute to wake. Saved entries persist online.

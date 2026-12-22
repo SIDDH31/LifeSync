@@ -33,7 +33,7 @@ import { Button } from "./ui/button";
 
 type Answer = {
   comparison?: Comparison | null;
-  source: "local_ai" | "unavailable";
+  source: "cloud_ai" | "local_ai" | "unavailable";
   outline?: Pick<GoalDraft, "title" | "steps">;
   answer?: string;
 };
@@ -45,7 +45,7 @@ type Turn = {
   mode: Mode;
   draft?: GoalDraft;
   reply?: string;
-  source?: "local_ai" | "rules" | "unavailable";
+  source?: "cloud_ai" | "local_ai" | "rules" | "unavailable";
   saved?: boolean;
   times?: string[];
 };
@@ -282,6 +282,7 @@ export function Planify() {
   const [study, attach] = useState<StudyHistory>();
   const [showStudy, openStudy] = useState(false);
   const [confirmReset, confirm] = useState(false);
+  const [cloud, allowCloud] = useState(false);
   const [loading, wait] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const latest = useRef<HTMLElement>(null);
@@ -326,6 +327,7 @@ export function Planify() {
   function reset() {
     confirm(false);
     requestId.current++;
+    allowCloud(false);
     attach(undefined);
     openStudy(false);
     setTurns([]);
@@ -348,14 +350,19 @@ export function Planify() {
     attach(undefined);
     setText("");
     wait(true);
+    const share = Boolean(cloud && pilot && !demo && data.me.cloud_coach);
+    allowCloud(false);
     let result: Answer = { source: "unavailable" };
     try {
-      // Hosting has no generative model. Keep draft text in the browser.
-      if (!demo && (!pilot || study))
+      // Consent covers only this message. Keep the rest of the thread private.
+      if (!demo && (!pilot || study || share))
         result = await api.write<Answer>("POST", "/coach", {
-          message: pilot
-            ? "Study comparison"
-            : thread.map((t) => t.question).join("\n"),
+          cloud_consent: share,
+          message: share
+            ? question
+            : pilot
+              ? "Study comparison"
+              : thread.map((t) => t.question).join("\n"),
           mode,
           context: pilot ? undefined : reference(turns),
           study_history: study,
@@ -392,18 +399,22 @@ export function Planify() {
         .filter((t) => t.mode === "plan")
         .map((t) => t.question)
         .join("\n");
-      const resultPlan = await planGoal(
-        brief,
-        data.today,
-        result.source === "local_ai" ? result.outline : undefined,
-      );
+      const resultPlan = await planGoal(brief, data.today, result.outline);
       if (id !== requestId.current) return;
       const plan = resultPlan.draft;
       reply = plan
         ? {
             ...turn,
-            draft: plan,
-            source: plan.source === "local_ai" ? "local_ai" : "rules",
+            draft:
+              result.source === "cloud_ai" && plan.source === "local_ai"
+                ? { ...plan, source: "custom" }
+                : plan,
+            source:
+              plan.source === "local_ai"
+                ? result.source === "cloud_ai"
+                  ? "cloud_ai"
+                  : "local_ai"
+                : "rules",
             times: timing(data, plan, thread),
           }
         : { ...turn, source: "rules", reply: resultPlan.reply };
@@ -550,6 +561,7 @@ export function Planify() {
                         : "Rule-based draft"}
                   </Origin>
                 )}
+                {t.source === "cloud_ai" && <Origin kind="ai">Cloud AI</Origin>}
                 {t.source === "local_ai" && <Origin kind="ai">Local AI</Origin>}
               </div>
               {t.comparison && <StudyNote comparison={t.comparison} />}
@@ -591,6 +603,18 @@ export function Planify() {
             void send();
           }}
         >
+          {pilot && !demo && data.me.cloud_coach && (
+            <label className="text-xs">
+              <input
+                type="checkbox"
+                checked={cloud}
+                disabled={loading}
+                onChange={(event) => allowCloud(event.target.checked)}
+              />{" "}
+              Send only my next message to Cloudflare AI. Leave out private
+              information.
+            </label>
+          )}
           <textarea
             ref={input}
             aria-label="Message Planify"
@@ -621,7 +645,11 @@ export function Planify() {
           <div className="row">
             <div className="study-controls">
               <small className="origin-state">
-                {loading ? "Thinking…" : "Rules or on-device AI"}
+                {loading
+                  ? "Thinking…"
+                  : cloud
+                    ? "Cloud AI requested"
+                    : "Rules or on-device AI"}
               </small>
               {!demo && data.me.study_models && (
                 <button

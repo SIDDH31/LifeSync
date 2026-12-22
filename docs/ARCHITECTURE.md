@@ -1,5 +1,11 @@
 # LifeSync system architecture
 
+## Phase 15 · Optional cloud path, disabled by default
+
+Signed-in hosted chat can opt in to a single Cloudflare request through
+FastAPI. Only the current message and fixed instructions go to the model.
+Study comparisons remain separate. See [setup](DEPLOYMENT.md#phase-15).
+
 **Hosted pilot.** A separate Render Static Site serves the landing page,
 sample demo and terms from a CDN. Its account links navigate to the web
 service. No credentialed cross-origin requests are needed. The web service

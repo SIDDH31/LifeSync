@@ -1,5 +1,12 @@
 # Known issues
 
+## Phase 15 · Not live
+
+No live Workers AI validation yet. Local limits reset on process restart.
+Cloud plan drafts use the existing custom category during review and save.
+Only the chat shows the cloud source. No previous turns are shared, so
+follow-ups must restate needed details. Verify the free account before use.
+
 ## Hosted pilot
 
 A Google sign-in reached a LifeSync profile. Returning access across

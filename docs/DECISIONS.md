@@ -1,5 +1,12 @@
 # Decision log
 
+## Phase 15 · 22 December 2026 · Approved free pilot
+
+The owner approved an optional Cloudflare boundary. Only the newly approved
+message goes to Workers AI. Previous chat, raw study history, identity and
+workspace records stay out of provider requests. Keep paid plans disabled.
+Prior local-only guidance applies whenever this option is off.
+
 ## 22 December 2026 · Hosted sign-in and Planify
 
 The owner approved free Google sign-in through Supabase and skipped Apple.

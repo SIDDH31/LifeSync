@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
-from . import coach, learning, plans
+from . import coach, cloud_coach, learning, plans
 from . import schemas as s
 from .common import Failure
 from .dependencies import ACTION, CREATE, EDIT, Current, Identity, Pagination
@@ -130,18 +130,32 @@ def replace_preferences(api: Current, data: s.Preferences) -> s.Preferences:
     return api.preferences(data)
 
 
-def require_coach_session(identity: Identity) -> None:
+def require_coach_session(identity: Identity) -> UUID:
     # Check the session before field validation, without a user transaction during inference.
-    if not identity.authenticate():
+    subject = identity.authenticate()
+    if not subject:
         raise unauthorized()
+    return subject
 
 
 @router.post(
     "/coach",
     tags=["Goals"],
-    dependencies=[Depends(require_coach_session, scope="function")],
 )
-def chat(data: coach.Chat) -> coach.Reply:
+def chat(
+    data: coach.Chat,
+    subject: Annotated[UUID, Depends(require_coach_session, scope="function")],
+) -> coach.Reply:
+    if data.cloud_consent:
+        result = cloud_coach.generate(
+            str(subject),
+            data.message,
+            planning=data.mode == "plan",
+            consent=data.cloud_consent,
+        )
+        return result.model_copy(
+            update={"comparison": coach.study.compare(data.study_history)}
+        )
     return coach.draft(data)
 
 

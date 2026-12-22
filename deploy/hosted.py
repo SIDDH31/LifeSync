@@ -66,6 +66,13 @@ def configure(env, folder):
         LIFESYNC_OAUTH_ONLY="1",
         PYTHONDONTWRITEBYTECODE="1",
     )
+    for name in (
+        "LIFESYNC_CF_ACCOUNT",
+        "LIFESYNC_CF_TOKEN",
+        "LIFESYNC_CLOUD_FREE_CONFIRMED",
+    ):
+        if name in env:
+            api[name] = env[name]
     web = dict(
         common,
         RENDER_EXTERNAL_HOSTNAME=host,

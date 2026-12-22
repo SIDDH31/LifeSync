@@ -1,5 +1,10 @@
 # LifeSync changelog
 
+## Phase 15 · Unreleased
+
+- Added an optional Cloudflare Workers AI path for the hosted coach. It
+  requires server configuration and fresh user consent per message.
+
 ## Hosted sign-in and Planify
 
 - Made Google the primary hosted sign-in and retained returning GitHub access.

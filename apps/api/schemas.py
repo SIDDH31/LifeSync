@@ -84,6 +84,7 @@ class ProfileEdit(Input):
 
 class Profile(ProfileEdit):
     study_models: bool = False
+    cloud_coach: bool = False
     user_id: UUID
     created_at: AwareDatetime
     ml_consent: bool

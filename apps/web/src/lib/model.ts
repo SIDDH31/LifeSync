@@ -1,6 +1,7 @@
 export type Profile = {
   user_id: string;
   study_models?: boolean;
+  cloud_coach?: boolean;
   display_name: string | null;
   ml_consent: boolean;
   adaptive: boolean;

@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 
-from . import domain, personal, study
+from . import cloud_coach, domain, personal, study
 from .common import Failure, required
 from .scheduling import midnight
 
@@ -51,7 +51,11 @@ class Service:
             self.check(row)
             self.repo.update("users", edit.model_dump())
             row = self.repo.owner()
-        return {**self.output(row), "study_models": study.weights() is not None}
+        return {
+            **self.output(row),
+            "study_models": study.weights() is not None,
+            "cloud_coach": cloud_coach.configured(),
+        }
 
     def preferences(self, data=None):
         if data:

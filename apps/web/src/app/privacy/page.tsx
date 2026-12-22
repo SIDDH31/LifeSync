@@ -51,11 +51,13 @@ export default function PrivacyPage() {
         <section>
           <h2 className="mb-2 text-xl font-semibold">Planify</h2>
           <p>
-            Hosted chat uses browser rules and, when available, an on-device
-            model. Unsaved conversations clear when you leave Planify. Attaching
-            Study ratings sends those ratings to the account service for
-            comparison. Saving a plan sends the entries you approve to your
-            workspace.
+            When you select Cloud AI, LifeSync sends the next message through
+            its server to Cloudflare Workers AI. Earlier chat and account
+            records are excluded. Otherwise hosted chat uses browser rules and,
+            when available, an on-device model. Unsaved conversations clear when
+            you leave Planify. Attaching Study ratings sends those ratings to
+            the account service for comparison. Saving a plan sends the entries
+            you approve to your workspace.
           </p>
         </section>
         <section>

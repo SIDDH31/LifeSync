@@ -1,5 +1,12 @@
 # Learning notes
 
+## Cloud inference and quota limits
+
+Cloud inference sends a request to an already trained model. It does not
+retrain the model. Counting requests before sending bounds repeated failures
+within a process. One long answer can consume more compute than several short
+ones, so the actual cost boundary is the provider's free plan.
+
 ## Why valid model output can still miss the goal
 
 An array of correctly typed tasks can describe the wrong project. Planify

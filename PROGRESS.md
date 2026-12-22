@@ -1,5 +1,18 @@
 # LifeSync development status
 
+## Phase 15 · Approved 22 December 2026 · In progress
+
+Owner approved strictly free Cloudflare Workers AI. Implemented a disabled
+connector for signed-in Ask and Plan with single-message opt-in, input
+limits, source labels and fallback. No provider credentials or live rollout.
+Seven cloud adapter and Study tests passed with no live inference. Python lint,
+frontend type checking, lint, the pilot build and six targeted Planify tests
+passed. A simulated signed-in browser check verified opt-in, one-message
+isolation and reset. Paused at the owner's 1% weekly limit. No live deployment.
+Remaining work includes real provider
+verification, authenticated integration and UX tests, plan provenance on
+save, quota checks across restarts and evaluation before launch.
+
 ## Hosted Planify and Google · 22 December 2026
 
 The owner approved Google sign-in without billing, skipped Apple and requested

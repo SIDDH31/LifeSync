@@ -33,11 +33,13 @@ export default function TermsPage() {
               stores saved entries and verifies your identity through the
               sign-in provider you choose. The provider shares profile and email
               information with Supabase. LifeSync uses your Supabase account ID
-              and requests no repository access. Unsaved Planify text stays in
-              this browser. If you attach Study ratings, they are sent to the
-              service for a comparison. Reviewed tasks and goals are sent when
-              saved. The pilot can pause or lose data. Avoid sensitive
-              information and keep a separate copy of anything important.
+              and requests no repository access. Selecting Cloud AI shares only
+              the next message with Cloudflare through LifeSync. Otherwise
+              unsaved Planify text stays in this browser. If you attach Study
+              ratings, they are sent to the service for a comparison. Reviewed
+              tasks and goals are sent when saved. The pilot can pause or lose
+              data. Avoid sensitive information and keep a separate copy of
+              anything important.
             </p>
           </section>
         )}

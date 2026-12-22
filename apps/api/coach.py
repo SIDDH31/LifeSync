@@ -6,7 +6,7 @@ from threading import BoundedSemaphore
 from typing import Literal
 
 import httpx
-from pydantic import Field
+from pydantic import Field, StrictBool
 
 from . import study
 from .schemas import Input, StepDraft, text_field
@@ -15,6 +15,7 @@ _slot = BoundedSemaphore(1)
 
 
 class Chat(Input):
+    cloud_consent: StrictBool = False
     message: text_field(2000)
     mode: Literal["plan", "ask"] = "plan"
     context: text_field(1000) | None = None
@@ -27,7 +28,7 @@ class Outline(Input):
 
 
 class Reply(Input):
-    source: Literal["local_ai", "unavailable"]
+    source: Literal["local_ai", "cloud_ai", "unavailable"]
     outline: Outline | None = None
     answer: text_field(2400) | None = None
     comparison: study.Comparison | None = None
