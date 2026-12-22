@@ -7,7 +7,6 @@ import {
   type Data,
   type GoalDraft,
 } from "./model";
-import { ruleDraft } from "./goals";
 
 const last = (message: string, pattern: RegExp) =>
   Array.from(message.matchAll(pattern)).at(-1);
@@ -70,7 +69,7 @@ export function readPlan(message: string, today: string) {
   }
   const time = last(
     normalized,
-    /\b(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\s*(?:per\s+|a\s+|each\s+|\/\s*)?(week(?:ly)?|day|daily|total)?\b/gi,
+    /\b(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\s*(?:per\s+|a\s+|each\s+|every\s+|\/\s*)?(week(?:ly)?|day|daily|total)?\b/gi,
   );
   const count = Math.max(
     1,
@@ -87,12 +86,16 @@ export function readPlan(message: string, today: string) {
   const first = message.split("\n")[0].trim();
   const brief = {
     title: first.slice(0, 120),
-    starting_point: "",
+    starting_point:
+      last(
+        message,
+        /\b(?:i (?:already |have (?:finished|completed) |know |completed |finished )|already (?:finished|completed) )[^.!?\n]*/gi,
+      )?.[0].slice(0, 300) ?? "",
     deadline,
     weekly_minutes,
   };
   return {
-    draft: ruleDraft(brief),
+    brief,
     daily: daily ? mins : undefined,
     assumed: !time || !when,
   };

@@ -1,5 +1,15 @@
 # Decision log
 
+## 22 December 2026 · Hosted sign-in and Planify
+
+The owner approved free Google sign-in through Supabase and skipped Apple.
+Keep GitHub for existing users. Preserve the existing hosted privacy boundary
+for Ask and Plan. Do not send chat to a remote model or install weights on
+a visitor’s device. Use an existing browser model where available, provide
+labeled guidance for supported goals and request details for unfamiliar ones.
+Keep the separate public-data study comparisons out of general goal planning.
+This limits open-ended chat on unsupported devices while keeping hosting free.
+
 Use this log to distinguish approved choices from ideas under discussion.
 Record the date, context, options, trade-offs, outcome, and who approved
 each major decision. When a choice changes, link the new entry to the old

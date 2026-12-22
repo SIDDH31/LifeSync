@@ -1,5 +1,21 @@
 # Learning notes
 
+## Why valid model output can still miss the goal
+
+An array of correctly typed tasks can describe the wrong project. Planify
+checks for duplicate titles, at least one shared topic word and reasonable
+minute totals after validating the shape. This is a cheap filter. It can
+reject synonyms or accept a poor answer that repeats the topic. It does
+not measure semantic accuracy. For a known workflow, “Steps:” is stronger
+evidence than a model guess. The planner keeps that order, then checks
+availability separately. A 15-minute block for a longer task is a first
+session, not a promise that the task will be finished.
+
+Questions about saved deadlines use the actual open tasks sorted by due time.
+A language model never has to invent an account record. A simulated browser
+model in tests verifies how the app handles a response. It tells us nothing
+about the quality of a real model on another device.
+
 ## Browser-bound GitHub sign-in
 
 PKCE links a short-lived authorization code to the browser that began

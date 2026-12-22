@@ -2,11 +2,14 @@
 
 [Open LifeSync](https://lifesync-web-kheg.onrender.com/) · [Try the demo](https://lifesync-web-kheg.onrender.com/demo/recommendations/)
 
-**Hosted pilot** · [Sign in with GitHub](https://lifesync-planner.onrender.com/login/)
+**Hosted pilot** · [Sign in with Google or GitHub](https://lifesync-planner.onrender.com/login/)
 or explore the sample demo without an account. The first sign-in creates a
 LifeSync profile. The app may take a minute to wake. Saved entries persist online.
-Use fictional data. Planify drafts plans with browser rules and supports optional
-study comparisons. The local chat model stays on the desktop. See the
+Use fictional data. [Ask Planify](https://lifesync-web-kheg.onrender.com/demo/recommendations/?mode=ask)
+about deadlines or getting started. In Plan, try “Prepare for a design interview
+in five days, 20 minutes daily”. For a custom workflow, add “Steps:” and a
+comma-separated list. The public demo uses sample records. Only signed-in
+accounts can save work online. See the
 [hosted setup and limits](docs/DEPLOYMENT.md#free-hosted-pilot).
 
 [All rights reserved](LICENSE)
@@ -52,7 +55,9 @@ production personal forecasts await validation. Use fictional data during the ho
 - Sign in to **Planify**. Choose **Plan** to turn a goal into editable
   steps and tentative times. Choose **Ask** for guidance on a step without
   changing the draft. The [local model](docs/LOCAL_TESTING.md) runs on your
-  PC. The demo uses rules. Save reviewed work before leaving chat.
+  PC. Both hosted views can use an already available browser model. Rules
+  handle common questions and draft plans when AI is unavailable. Check the
+  source beside each response. Save reviewed work before leaving chat.
 - Choose **Study** in the signed-in local chat for an optional tip on
   studying any subject. Use up to
   seven recent study ratings or earlier coursework counts for a tutor-marked
@@ -70,7 +75,7 @@ production personal forecasts await validation. Use fictional data during the ho
   Personal models depend on consent and validation.
 - Pause and resume the focus countdown. Pausing preserves the original session end.
 
-- Sign in with GitHub in the pilot or an email code locally, set a time zone and working hours, and opt into personal learning.
+- Sign in with Google or GitHub in the pilot or an email code locally, set a time zone and working hours, and opt into personal learning.
 - Manage tasks, deadlines, habits, sleep, mood, energy and focus sessions.
 - Preview a day or week around busy periods and fixed work. Edit, accept,
   reject or release a plan. Compare the result with priority-first scheduling.
@@ -88,7 +93,7 @@ production personal forecasts await validation. Use fictional data during the ho
 flowchart LR
     B[Browser] -->|HTTPS| W[Caddy and Next.js export]
     W -->|Same origin API| A[FastAPI]
-    A -->|GitHub via PKCE or local email codes| I[Supabase Auth]
+    A -->|Google or GitHub via PKCE or local email codes| I[Supabase Auth]
     A -->|Transaction scoped to one account| P[(PostgreSQL)]
     A --> S[OR-Tools scheduler]
     A --> F[Personal inference and rules]

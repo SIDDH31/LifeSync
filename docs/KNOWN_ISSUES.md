@@ -2,8 +2,13 @@
 
 ## Hosted pilot
 
-The pilot uses GitHub sign-in. Full account creation and subsequent login
-require a live GitHub user to complete consent. Email codes are disabled in
+A Google sign-in reached a LifeSync profile. Returning access across
+different browsers and provider combinations needs further verification.
+The free pilot has no shared generative model. Browser model support
+varies. Without it, English rules cover a limited set of goals and questions.
+Spell out unfamiliar tasks after “Steps:”. A matching word cannot prove a
+draft is correct. Check effort, completion criteria and deadlines before saving.
+Email codes are disabled in
 the hosted build. The separate public site serves sample data only. The free environment
 can sleep or pause. Capacity, recovery, retention operations and operational
 alerts remain unverified. Keep records fictional. See the [runbook](DEPLOYMENT.md#free-hosted-pilot).

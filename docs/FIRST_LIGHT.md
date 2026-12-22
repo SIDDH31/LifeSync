@@ -18,7 +18,8 @@ review. They do not send a message. Users can reorder a plan by dragging
 or using up and down buttons. They can edit each title and adjust duration
 before reviewing and explicitly saving it. Reset asks before clearing an
 unsaved plan. The optional Study attachment is still one message only.
-The demo uses rules. A real AI response, an experimental study comparison
+The demo supports rules and optional on-device generation. A real AI
+response, an experimental study comparison
 and a personal forecast have different meanings and labels.
 
 ## Route and data map

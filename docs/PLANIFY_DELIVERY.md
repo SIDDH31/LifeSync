@@ -3,6 +3,11 @@
 **Feasibility review · 20 December 2026.** No provider selected, no public
 deployment, no paid resources and no change to where chat data goes.
 
+**Hosted update · 22 December 2026.** The [pilot](DEPLOYMENT.md#free-hosted-pilot)
+now follows the device-first approach below. The earlier measurements and
+recommendations describe the December 20 build. Test the current release
+separately before drawing conclusions about model availability or latency.
+
 ## Recommendation
 
 Offer an account-free planning demo first, after publication approval.

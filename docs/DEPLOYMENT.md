@@ -13,11 +13,14 @@ relying on stored data. No uptime or recovery guarantee is implied.
    Use [the runtime role](../deploy/runtime-role.sql) with a separate random
    login password. Verify that this role can assume only the application
    privileges it needs. Keep owner credentials off Render.
-2. Configure the [GitHub provider](https://supabase.com/docs/guides/auth/social-login/auth-github)
+2. Configure [Google](https://supabase.com/docs/guides/auth/social-login/auth-google)
+   and the [GitHub provider](https://supabase.com/docs/guides/auth/social-login/auth-github)
    in Supabase. The OAuth app callback is the Supabase project URL plus
    `/auth/v1/callback`. The Supabase Site URL must be the **web service**
    HTTPS origin. Store the OAuth secret only in Supabase. The hosted launcher
-   selects GitHub-only authentication. The local email workflow is unchanged.
+   uses OAuth only. Check the providers returned by `/api/v1/auth/providers`.
+   Keep the origin and redirect allowlist restricted to the account service.
+   Verify Google with a fresh account before broader rollout. The local email workflow is unchanged.
 3. Use one Docker service with [these settings](../render.yaml). Set the
    five variables privately on Render. Use the session pooler on 5432,
    `lifesync_runtime.<project-ref>` and a URL-encoded password for
@@ -33,8 +36,8 @@ relying on stored data. No uptime or recovery guarantee is implied.
    the rehearsal below. This exercises a 512 MiB container with a local
    database. It cannot validate hosted mail or sustained traffic.
 
-The free build excludes language-model downloads and external chat. Rule-based
-drafts run in the browser. Only explicit study comparisons call the coach
+The free build excludes language-model downloads and external chat. Ask and Plan
+run locally in the browser with rules or an already available device model. Only explicit study comparisons call the coach
 endpoint. Saved tasks and other account entries still use the API.
 
 ### Public frontend

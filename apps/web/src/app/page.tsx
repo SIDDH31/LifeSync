@@ -15,7 +15,7 @@ import {
   RotateCcw,
   ListTodo,
   PanelLeft,
-  Play,
+  MessageCircle,
   Moon,
   Leaf,
   Clock3,
@@ -564,10 +564,10 @@ export default function Landing() {
             <Link href={accountPath("/register/")} className="ember-button">
               Start free <ArrowRight />
             </Link>
-            <a href="#how">
-              <Play />
-              Watch it work
-            </a>
+            <Link href="/demo/recommendations/?mode=ask">
+              <MessageCircle />
+              Ask Planify
+            </Link>
           </div>
         </div>
         <DayPreview />
@@ -603,7 +603,7 @@ export default function Landing() {
       <footer>
         <div className="row">
           <Brand />
-          <a href="#faq">Privacy &amp; FAQ</a>
+          <Link href="/privacy/">Privacy Policy</Link>
           <Link href={accountPath("/login/")}>Sign in</Link>
         </div>
         <PlanningNotice />

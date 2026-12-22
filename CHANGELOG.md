@@ -1,5 +1,13 @@
 # LifeSync changelog
 
+## Hosted sign-in and Planify
+
+- Made Google the primary hosted sign-in and retained returning GitHub access.
+  Added a public privacy page and clarified how chat and Study data are used.
+- Restored Ask in the hosted workspace and demo, including a homepage link.
+  Added goal-specific guides, checklist follow-ups, time limits, clarification
+  for unsupported goals and validation of optional browser drafts.
+
 ## Hosted GitHub authentication and static public site
 
 - Added browser-bound GitHub sign-in, first-use onboarding, session rotation

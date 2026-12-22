@@ -30,14 +30,14 @@ export default function TermsPage() {
             <h2 className="mb-2 text-xl font-semibold">Hosted pilot</h2>
             <p>
               Use fictional planning records. Render serves the app. Supabase
-              stores saved entries and verifies your identity through GitHub.
-              GitHub shares profile and email information with Supabase.
-              LifeSync uses your Supabase account ID and requests no repository
-              access. Unsaved Planify text stays in this browser. If you attach
-              Study ratings, they are sent to the service for a comparison.
-              Reviewed tasks and goals are sent when saved. The pilot can pause
-              or lose data. Avoid sensitive information and keep a separate copy
-              of anything important.
+              stores saved entries and verifies your identity through the
+              sign-in provider you choose. The provider shares profile and email
+              information with Supabase. LifeSync uses your Supabase account ID
+              and requests no repository access. Unsaved Planify text stays in
+              this browser. If you attach Study ratings, they are sent to the
+              service for a comparison. Reviewed tasks and goals are sent when
+              saved. The pilot can pause or lose data. Avoid sensitive
+              information and keep a separate copy of anything important.
             </p>
           </section>
         )}

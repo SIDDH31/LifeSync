@@ -74,10 +74,83 @@ test("terms are public and reading them preserves a Planify draft", async ({
   await expect(chat).toHaveValue("Plan my reading week");
 });
 
+test("Ask explains deadlines and breaks without posting a chat", async ({
+  page,
+}) => {
+  const posts: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") posts.push(request.url());
+  });
+  await page.goto("/demo/recommendations/");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  const chat = page.getByLabel("Message Planify");
+  await chat.fill("Which deadline comes first?");
+  await chat.press("Enter");
+  await expect(
+    page.getByText(/earliest deadline among open tasks/),
+  ).toContainText("Prepare design presentation");
+  await chat.fill("How can I protect my breaks?");
+  await chat.press("Enter");
+  await expect(page.getByText(/your 5-minute break/)).toBeVisible();
+  await expect(
+    page.getByText("Rule-based answer", { exact: true }),
+  ).toHaveCount(2);
+  expect(posts).toEqual([]);
+});
+
+test("an available browser model receives the full goal and supports Ask", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "LanguageModel", {
+      value: {
+        availability: async () => "available",
+        create: async () => ({
+          prompt: async (
+            text: string,
+            options: { responseConstraint?: object },
+          ) =>
+            options.responseConstraint
+              ? JSON.stringify({
+                  steps: [
+                    {
+                      title: text.includes("kiln")
+                        ? "Check kiln capacity"
+                        : "Unrelated",
+                      criterion: "Count pottery pieces per shelf.",
+                      minutes: 15,
+                    },
+                  ],
+                })
+              : "Compare the kiln shelf width with the widest piece.",
+          destroy() {},
+        }),
+      },
+    }),
+  );
+  await page.goto("/demo/recommendations/");
+  const chat = page.getByLabel("Message Planify");
+  await chat.fill(
+    "Organize a pottery fair by Friday\nCheck kiln space before firing",
+  );
+  await chat.press("Enter");
+  await expect(page.getByLabel("Draft title 1", { exact: true })).toHaveValue(
+    "Check kiln capacity",
+  );
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await chat.fill("Which measurements matter?");
+  await chat.press("Enter");
+  await expect(page.locator(".planify-answer")).toContainText("kiln shelf");
+  await expect(page.getByText("Local AI", { exact: true })).toHaveCount(2);
+});
+
 test("private chat revises a plan before review without prefilled goals", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "LanguageModel", { value: undefined }),
+  );
   await page.goto("/demo/recommendations/");
   const chat = page.getByLabel("Message Planify");
   await expect(page.locator("h1")).toHaveText("Planify");
@@ -91,7 +164,7 @@ test("private chat revises a plan before review without prefilled goals", async 
   await chat.fill("How can I start?");
   await chat.press("Enter");
   await expect(
-    page.getByText(/The demo can build example plans/),
+    page.getByText(/Start with “Prepare design presentation”/),
   ).toBeVisible();
   await page.getByRole("button", { name: "New chat" }).click();
   await expect(page.getByRole("log")).toHaveCount(0);
@@ -108,9 +181,7 @@ test("private chat revises a plan before review without prefilled goals", async 
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await chat.fill("How should I practice?");
   await chat.press("Enter");
-  await expect(
-    page.getByText(/The demo can build example plans/),
-  ).toBeVisible();
+  await expect(page.getByText(/Try active recall/)).toBeVisible();
   const first = page.getByLabel("Draft title 1", { exact: true });
   await expect(first).toHaveValue("Test your starting point");
   await page.getByLabel("Move step 1 down").click();
@@ -812,10 +883,10 @@ test("keyboard quick actions, task entry and past habits stay in the demo", asyn
 }) => {
   await page.goto("/demo/recommendations/");
   await page
-    .getByRole("button", { name: "Finish a project by Friday" })
+    .getByRole("button", { name: "Prepare a presentation by Friday" })
     .click();
   await expect(page.getByLabel("Message Planify")).toHaveValue(
-    "Finish a project by Friday",
+    "Prepare a presentation by Friday",
   );
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");

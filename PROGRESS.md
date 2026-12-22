@@ -1,6 +1,30 @@
 # LifeSync development status
 
-## Hosted pilot · Verification open
+## Hosted Planify and Google · 22 December 2026
+
+The owner approved Google sign-in without billing, skipped Apple and requested
+a visible Ask mode and more relevant plans. Verified a real Google sign-in,
+linked profile and session in Supabase without reading email or tokens. A
+returning GitHub option remains. Added a public privacy page, Ask on the
+homepage and in both chat views, current-record answers, explicit checklists,
+goal-specific guides and clarification for unsupported goals. The hosted
+pilot never downloads a chat model. An already available browser model can
+draft steps and answer open questions. Device support and answer quality
+vary. The Study research models do not generate conversation.
+
+Checks on this update included 65 API tests, four API review checks and
+nine deployment tests for sign-in. The updated frontend passed 34 tests.
+The browser model integration test used a simulated response. Docker
+rehearsal verified the 512 MiB pilot, anonymous rejection, HTTPS navigation
+and recovery to a fresh database with synthetic accounts.
+Both frontend builds, type checking and lint passed. The local public
+export passed Ask, account-link and privacy checks at 390 and 1440 pixels.
+A browser reporting no available model also passed the interview, deployment,
+clarification and Ask follow-up scenarios.
+Release checks still needed include broader multi-account testing,
+real-device AI quality, capacity and independent privacy review.
+
+## Earlier hosted pilot · Verification open
 
 The owner approved free hosting in Singapore with a Mumbai database and public
 viewing with rights reserved on new work. Ten migrations applied. Verified

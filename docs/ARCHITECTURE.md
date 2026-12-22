@@ -3,13 +3,21 @@
 **Hosted pilot.** A separate Render Static Site serves the landing page,
 sample demo and terms from a CDN. Its account links navigate to the web
 service. No credentialed cross-origin requests are needed. The web service
-handles GitHub sign-in via Supabase PKCE, sets a host-only session cookie
+handles Google and GitHub sign-in via Supabase PKCE, sets a host-only session cookie
 and serves the signed-in workspace under the API origin.
 Render (Singapore) terminates TLS. Caddy serves the static
 site and proxies API traffic to a loopback-only FastAPI process in the same
 container. FastAPI verifies identities with Supabase Auth and connects to
 PostgreSQL in Mumbai over verified TLS. The [pilot runbook](DEPLOYMENT.md#free-hosted-pilot)
 describes how this differs from the local deployment.
+
+**Hosted Planify.** The demo and account site run Ask and Plan in the
+browser. Current task dates, priorities and habits come from loaded records.
+For custom goals, explicit steps take priority. Otherwise Plan can use an
+available device model, then a relevant guide or a clarification. Only the
+optional Study attachment sends a fixed comparison request and selected
+ratings to the hosted coach. Review and save remain separate from scheduling.
+The desktop coach diagram below describes the local installation.
 
 **Phase 14.4 · First Light.** The [frontend](FRONTEND.md) remains a static export. The new shell, composer, accessibility controls and visualizations reuse existing resources. No account data was added to browser storage. The coach checks the session in a FastAPI dependency before validating message fields. Authentication still runs outside the owner transaction during inference.
 
@@ -35,7 +43,7 @@ flowchart LR
 ```
 
 
-**19 December 2026 · Planify.** Login and onboarding open a single chat
+**19 December 2026 · Planify on desktop.** Login and onboarding open a single chat
 at `/recommendations/`. The [API](API.md) validates Plan and Ask requests.
 The local model gets the user’s typed thread and bounded context from this
 chat. It cannot query the account. The browser checks a provisional schedule

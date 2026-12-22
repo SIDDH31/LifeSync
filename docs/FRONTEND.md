@@ -8,14 +8,19 @@ Earlier proposals collapse on revision. The current draft remains editable
 after a question. Enter sends and Shift+Enter adds a line. New chat clears
 the thread and ignores late responses. Leaving the page clears the chat.
 Review steps before saving. Use the planner for confirmed bookings.
-The demo uses rules. The Goals form has a separate browser drafting option.
+The homepage opens Ask at `/demo/recommendations/?mode=ask`. The demo and
+hosted workspace support browser rules and optional on-device generation.
+Ask checks deadlines, habits and draft questions against current records.
+Plan honors ordered lists after “Steps:” and checks model suggestions for
+topic overlap and time limits. If no guide applies, it asks for a list.
+The Goals form has a separate browser drafting option.
 
 The [AI notice](../apps/web/src/components/terms.tsx) stays below the
 Planify composer even when a study attachment or character count is shown.
 The landing page and other workspace screens also show it. The public
 [Terms and Conditions](../apps/web/src/app/terms/page.tsx) at `/terms/`
 open in another tab to preserve drafts. Sign-in links to the same page.
-Registration displays the agreement notice before **Send code**. There
+Local registration displays the agreement notice before **Send code**. There
 is no separate record of acceptance or terms version in the database.
 
 When enabled by the daily API, **Study** opens a keyboard-accessible

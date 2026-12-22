@@ -55,6 +55,7 @@ async function probe(browser, width) {
     });
     assert(sample.encodedBodyBytes > 0);
     // Only the already loaded demo is offline. Never create a language session.
+    await page.evaluate(() => Object.defineProperty(window, "LanguageModel", { value: undefined }));
     await context.setOffline(true);
     await input.fill("Study algebra in five days, 30 minutes daily");
     await input.press("Enter");

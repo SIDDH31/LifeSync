@@ -13,8 +13,10 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { ApiError } from "@/lib/api";
+import { ask } from "@/lib/ask";
 import { useApp } from "@/lib/context";
-import { readPlan, itinerary } from "@/lib/chat-plan";
+import { planGoal } from "@/lib/goal-plan";
+import { itinerary } from "@/lib/chat-plan";
 import { duration, pretty, shift, type GoalDraft } from "@/lib/model";
 import {
   StudyContext,
@@ -290,6 +292,12 @@ export function Planify() {
   const empty = !turns.length;
   const draft = latestPlan?.draft;
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") !== "ask")
+      return;
+    const id = requestAnimationFrame(() => choose("ask"));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  useEffect(() => {
     if (review) window.scrollTo({ top: 0, behavior: "instant" });
     else
       latest.current?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -354,8 +362,8 @@ export function Planify() {
         });
     } catch (error) {
       if (id !== requestId.current) return;
-      // Keep authentication and validation errors explicit. Only a plan can fall back.
-      if (mode === "ask" || (error instanceof ApiError && error.status < 500)) {
+      // Keep authentication and validation errors explicit. Never silently discard a study attachment.
+      if (study || (error instanceof ApiError && error.status < 500)) {
         setTurns([
           ...turns,
           {
@@ -374,31 +382,31 @@ export function Planify() {
     if (id !== requestId.current) return;
     let reply: Turn;
     if (mode === "ask") {
-      reply = {
-        ...turn,
-        source: result.source,
-        reply:
-          result.answer ??
-          (demo
-            ? "The demo can build example plans. Sign in on a computer with local AI to ask follow-up questions."
-            : "I couldn’t answer that right now. Try again shortly or switch to Plan for a rule-based draft."),
-      };
+      const answer = result.answer
+        ? result
+        : await ask(question, data, draft, reference(turns));
+      if (id !== requestId.current) return;
+      reply = { ...turn, source: answer.source, reply: answer.answer };
     } else {
       const brief = thread
         .filter((t) => t.mode === "plan")
         .map((t) => t.question)
         .join("\n");
-      const { draft: base } = readPlan(brief, data.today);
-      const plan: GoalDraft =
-        result.source === "local_ai" && result.outline
-          ? { ...base, ...result.outline, source: "local_ai" }
-          : base;
-      reply = {
-        ...turn,
-        draft: plan,
-        source: plan.source === "local_ai" ? "local_ai" : "rules",
-        times: timing(data, plan, thread),
-      };
+      const resultPlan = await planGoal(
+        brief,
+        data.today,
+        result.source === "local_ai" ? result.outline : undefined,
+      );
+      if (id !== requestId.current) return;
+      const plan = resultPlan.draft;
+      reply = plan
+        ? {
+            ...turn,
+            draft: plan,
+            source: plan.source === "local_ai" ? "local_ai" : "rules",
+            times: timing(data, plan, thread),
+          }
+        : { ...turn, source: "rules", reply: resultPlan.reply };
     }
     setTurns([...turns, { ...reply, comparison: result.comparison }]);
     wait(false);
@@ -438,20 +446,18 @@ export function Planify() {
             <CalendarDays />
             Plan
           </button>
-          {!pilot && (
-            <button
-              type="button"
-              aria-pressed={mode === "ask"}
-              disabled={loading}
-              onClick={() => {
-                choose("ask");
-                input.current?.focus();
-              }}
-            >
-              <MessageCircle />
-              Ask
-            </button>
-          )}
+          <button
+            type="button"
+            aria-pressed={mode === "ask"}
+            disabled={loading}
+            onClick={() => {
+              choose("ask");
+              input.current?.focus();
+            }}
+          >
+            <MessageCircle />
+            Ask
+          </button>
         </div>
 
         <Button
@@ -497,14 +503,14 @@ export function Planify() {
           </h2>
           <p>
             {mode === "plan"
-              ? "Tell me your goal and when you’re free. I’ll break it into steps."
+              ? "Tell me your goal, deadline and free time. Already know the steps? List them after “Steps:”."
               : "Ask me how to start, what to prioritize or how to get unstuck."}
           </p>
           <div className="prompt-examples">
             {(mode === "plan"
               ? [
                   "Prepare for an exam in two weeks",
-                  "Finish a project by Friday",
+                  "Prepare a presentation by Friday",
                   "Make time for daily walks",
                 ]
               : [
@@ -537,9 +543,11 @@ export function Planify() {
                 Planify <small>{t.mode === "plan" ? "Plan" : "Ask"}</small>
                 {t.source === "rules" && (
                   <Origin kind="rule">
-                    {demo
-                      ? "Demo · Rules only"
-                      : "AI unavailable · Rule-based draft"}
+                    {t.reply
+                      ? "Rule-based answer"
+                      : demo
+                        ? "Demo · Rules only"
+                        : "Rule-based draft"}
                   </Origin>
                 )}
                 {t.source === "local_ai" && <Origin kind="ai">Local AI</Origin>}
@@ -613,19 +621,7 @@ export function Planify() {
           <div className="row">
             <div className="study-controls">
               <small className="origin-state">
-                {demo
-                  ? "Demo · Rules only"
-                  : loading
-                    ? "Waiting for Planify…"
-                    : turns.at(-1)?.source === "local_ai"
-                      ? "Local AI responded"
-                      : turns.at(-1)?.source === "rules"
-                        ? "Rule-based plan"
-                        : turns.at(-1)?.source === "unavailable"
-                          ? "AI unavailable"
-                          : pilot
-                            ? "Rule-based plans"
-                            : "Local AI if available"}
+                {loading ? "Thinking…" : "Rules or on-device AI"}
               </small>
               {!demo && data.me.study_models && (
                 <button

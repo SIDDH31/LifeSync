@@ -3,7 +3,7 @@ import { readPlan, itinerary } from "../src/lib/chat-plan";
 
 test("Planify understands written durations without rewriting a goal title", () => {
   const goal = "Study economics in five days, one hour daily";
-  const { draft } = readPlan(goal, "2026-12-18");
+  const { brief: draft } = readPlan(goal, "2026-12-18");
   expect(draft.title).toBe(goal);
   expect(draft.deadline).toBe("2026-12-23");
   expect(draft.weekly_minutes).toBe(300);
@@ -24,7 +24,7 @@ test("chat updates deadlines, respects busy periods, breaks and the daily budget
   ];
   const msg =
     "Study for an exam in 5 days. 1 hour daily, 6 to 8 pm.\nActually by 2026-12-21.";
-  const { draft } = readPlan(msg, data.today);
+  const draft = ruleDraft(readPlan(msg, data.today).brief);
   expect(draft.deadline).toBe("2026-12-21");
   expect(draft.weekly_minutes).toBe(180);
   const slots = itinerary(data, draft, msg, Date.parse("2026-12-18T12:00Z"));
@@ -366,4 +366,53 @@ test("sample collections paginate without losing or repeating records", async ()
   const { tasks } = await loadData(demo);
   expect(tasks.length).toBeGreaterThan(100);
   expect(new Set(tasks.map((t) => t.id)).size).toBe(tasks.length);
+});
+
+import { planGoal } from "../src/lib/goal-plan";
+
+test("Plan separates interviews from exams, budgets and skips completed steps", async () => {
+  const message = "Prepare for a design interview in 5 days, 15 minutes daily";
+  const { draft } = await planGoal(message, "2026-12-18");
+  expect(draft?.steps[2].title).toBe("Run a mock interview");
+  expect(draft?.steps.every((s) => s.minutes <= 15)).toBe(true);
+  const revised = await planGoal(message + "\nSkip step 1", "2026-12-18");
+  expect(revised.draft?.steps[0].title).toBe("Rehearse two interview stories");
+});
+
+test("Plan rejects an unrelated outline, requests context and uses a supplied list", async () => {
+  const msg = "Organize a pottery fair by Friday";
+  const first = await planGoal(msg, "2026-12-18", {
+    title: "Study",
+    steps: [
+      {
+        title: "Practice calculus",
+        criterion: "Solve a derivative",
+        minutes: 10,
+      },
+    ],
+  });
+  expect(first.reply).toContain("What still needs to happen");
+  const next = await planGoal(
+    msg + "\nSteps: Book the hall, invite potters, print tickets",
+    "2026-12-18",
+  );
+  expect(next.draft?.steps.map((s) => s.title)).toEqual([
+    "Book the hall",
+    "invite potters",
+    "print tickets",
+  ]);
+});
+
+test("Plan keeps release checks distinct from writing and walking", async () => {
+  for (const [goal, keyword] of [
+    ["Deploy my app in a week", "rollback"],
+    ["Write an essay", "citations"],
+    ["Make time for daily walks", "walking route"],
+    ["Prepare for a SQL exam", "starting point"],
+    ["Build a reading habit", "daily cue"],
+    ["In 5 days prepare an example presentation", "audience takeaway"],
+  ]) {
+    const { draft } = await planGoal(goal, "2026-12-18");
+    expect(draft?.steps.map((s) => s.title).join(" ")).toContain(keyword);
+  }
 });
