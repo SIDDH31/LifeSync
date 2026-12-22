@@ -1,0 +1,178 @@
+# Use python local.py start. No dependency on the hosted Compose project.
+x-api: &api
+  image: lifesync-api:daily
+  entrypoint: ["python", "-m", "deploy.services"]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+  networks: [private]
+
+services:
+  coach:
+    profiles: [coach]
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
+    command: ["-m", "/models/qwen.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-t", "5", "-np", "1", "--no-webui"]
+    volumes:
+      - ${LS_MODEL:-${LS_HOME:?}/coach/qwen.gguf}:/models/qwen.gguf:ro
+    # Preserve the image's readiness probe during a slow CPU cold start.
+    healthcheck:
+      start_period: 5m
+      interval: 10s
+    networks: [inference]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging:
+      driver: none
+
+  db:
+    image: postgres:17-bookworm@sha256:d37cf83f425854e3332fe14def56d7f1562ee512fe7b7888b9754e3b62d32a85
+    restart: unless-stopped
+    networks: [private]
+    environment:
+      POSTGRES_DB: lifesync
+      POSTGRES_PASSWORD: ${LS_ADMIN:?}
+    volumes:
+      - records:/var/lib/postgresql/data
+      - ${LS_HOME:?}/db:/run/tls:ro
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        install -o postgres -g postgres -m 600 /run/tls/db.key /tmp/db.key
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/run/tls/db.crt -c ssl_key_file=/tmp/db.key
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "lifesync"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+
+  provision:
+    <<: *api
+    command: ["provision"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMIN_DSN: postgresql://postgres:${LS_ADMIN:?}@db/lifesync?sslmode=verify-full&sslrootcert=/run/db.crt
+      RUNTIME_PASSWORD: ${LS_RUNTIME:?}
+      AUTH_PASSWORD: ${LS_AUTH:?}
+    volumes:
+      - ./deploy/daily/services.py:/service/deploy/services.py:ro
+      - ./deploy/runtime-role.sql:/run/runtime-role.sql:ro
+      - ${LS_HOME:?}/db/db.crt:/run/db.crt:ro
+
+  mail:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    restart: unless-stopped
+    networks: [private]
+    logging:
+      driver: none
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+      MP_MAX_MESSAGES: "5"
+      MP_MAX_AGE: 1h
+
+  auth:
+    image: supabase/gotrue:v2.199.0@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f
+    restart: unless-stopped
+    networks: [private]
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+      mail:
+        condition: service_started
+    volumes:
+      - ${LS_HOME:?}/db/db.crt:/run/db.crt:ro
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: https://web:9443/auth/v1
+      GOTRUE_SITE_URL: https://localhost:${LS_PORT:?}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_NAMESPACE: auth
+      GOTRUE_DB_DATABASE_URL: postgres://daily_auth:${LS_AUTH:?}@db/identity?sslmode=verify-full&sslrootcert=/run/db.crt
+      GOTRUE_JWT_SECRET: ${LS_JWT:?}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_SMTP_HOST: mail
+      GOTRUE_SMTP_PORT: "1025"
+      GOTRUE_SMTP_ADMIN_EMAIL: local@example.com
+      GOTRUE_SMTP_SENDER_NAME: LifeSync
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://web:9080/code.html
+      GOTRUE_MAILER_TEMPLATES_MAGIC_LINK: http://web:9080/code.html
+      GOTRUE_MAILER_OTP_EXP: "600"
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: "40"
+      GOTRUE_LOG_LEVEL: error
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9999/health"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *api
+    networks: [private, inference]
+    restart: unless-stopped
+    command: ["serve"]
+    depends_on:
+      auth:
+        condition: service_healthy
+    environment:
+      LIFESYNC_DATABASE_URL: postgresql://lifesync_runtime:${LS_RUNTIME:?}@db/lifesync?sslmode=verify-full&sslrootcert=/run/db.crt
+      LIFESYNC_STUDY_MODELS: "1"
+      LIFESYNC_LOCAL_COACH: ${LS_COACH:-0}
+      LIFESYNC_ORIGIN: https://localhost:${LS_PORT:?}
+      LIFESYNC_SUPABASE_URL: https://web:9443
+      LIFESYNC_PUBLISHABLE_KEY: sb_publishable_${LS_PUBLIC:?}
+      LIFESYNC_SESSION_KEY: ${LS_SESSION:?}
+      LIFESYNC_PROXY_IP: ${LS_NET:?}.2
+    volumes:
+      - ./deploy/daily/services.py:/service/deploy/services.py:ro
+      - ./apps/api/study_weights.json:/service/apps/api/study_weights.json:ro
+      - ${LS_HOME:?}/db/db.crt:/run/db.crt:ro
+      - ${LS_HOME:?}/web/web.crt:/run/web.crt:ro
+
+  web:
+    image: lifesync-web:daily
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LS_PORT:?}:${LS_PORT:?}"
+    environment:
+      LIFESYNC_ORIGIN: https://localhost:${LS_PORT:?}
+    networks:
+      private:
+        ipv4_address: ${LS_NET:?}.2
+      edge: {}
+    volumes:
+      - ${LS_HOME:?}/site/site.key:/run/tls/site.key:ro
+      - ${LS_HOME:?}/site/site.crt:/run/tls/site.crt:ro
+      - ${LS_HOME:?}/web/web.key:/run/tls/web.key:ro
+      - ${LS_HOME:?}/web/web.crt:/run/tls/web.crt:ro
+      - ./deploy/daily/site.caddy:/etc/caddy/site.d/site.caddy:ro
+      - ./deploy/daily/internal.caddy:/etc/caddy/extra.d/internal.caddy:ro
+      - ./deploy/daily/mail:/srv-mail:ro
+
+networks:
+  inference:
+    internal: true
+  edge: {}
+  private:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${LS_NET:?}.0/24
+          ip_range: ${LS_NET:?}.128/25
+volumes:
+  records:
+    name: ${LS_VOLUME:?}
+    external: true

@@ -1,0 +1,8 @@
+-r ../../db/requirements.txt
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic==2.14.4
+email-validator==2.4.0
+httpx==0.29.0
+cryptography==51.0.1
+ortools==9.15.6755

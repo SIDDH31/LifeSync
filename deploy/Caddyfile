@@ -1,0 +1,40 @@
+{
+    admin off
+    servers {
+        timeouts {
+            read_header 10s
+            read_body 20s
+            idle 60s
+        }
+        max_header_size 32KB
+    }
+}
+
+{$LIFESYNC_ORIGIN} {
+    import /etc/caddy/site.d/*.caddy
+    encode gzip
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+        Strict-Transport-Security "max-age=31536000"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+    handle /api/v1/* {
+        request_body {
+            max_size 131072
+        }
+        reverse_proxy api:8000 {
+            header_up -Forwarded
+            header_up -X-Real-IP
+        }
+    }
+    handle {
+        header Content-Security-Policy "default-src 'self'; script-src 'self' SCRIPT_HASHES; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        root * /srv
+        file_server
+    }
+}
+
+import /etc/caddy/extra.d/*.caddy

@@ -1,0 +1,9 @@
+# Minimum patched versions from the Phase 12 research environment audit.
+# Constraints do not install anything outside the requested dependency tree.
+fonttools>=4.60.2
+pillow>=13.0.0
+Pygments>=2.20.0
+tornado>=6.6.1
+soupsieve>=4.0.0
+bleach>=6.4.0
+mistune>=3.3.4

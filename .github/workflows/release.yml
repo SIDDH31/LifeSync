@@ -1,0 +1,91 @@
+name: Verify and package LifeSync
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the tested images to GitHub Container Registry
+        type: boolean
+        default: false
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' || vars.LIFESYNC_CI == 'enabled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PG_BIN: /usr/lib/postgresql/17/bin
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install PostgreSQL 17 tools and test dependencies
+        run: |
+          if ! test -x "$PG_BIN/initdb"; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-common
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+            sudo apt-get install -y postgresql-17
+          fi
+          python -m pip install -r requirements-personal.txt ruff
+          python -m pip check
+          ruff check apps db scripts deploy
+      - name: Exercise synthetic accounts on disposable clusters
+        run: |
+          python db/check.py
+          python -m unittest deploy.test_release
+          python -m unittest discover -s apps/api/tests
+          python -m apps.api.tests.review
+      - name: Build and test the static export
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run build
+          npm test
+      - run: python -m apps.web.tests.integration
+
+  package:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Build and rehearse with disposable PostgreSQL
+        run: |
+          docker build -f deploy/api.Dockerfile -t lifesync-api:phase13 .
+          docker build -f deploy/web.Dockerfile -t lifesync-web:phase13 .
+          python3 deploy/rehearse.py
+      - name: Publish by commit only on an explicit main dispatch
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          for component in web api; do
+            ref="ghcr.io/${GITHUB_REPOSITORY,,}-$component:$GITHUB_SHA"
+            docker tag "lifesync-$component:phase13" "$ref"
+            docker push "$ref"
+            docker inspect --format '{{index .RepoDigests 0}}' "$ref" >> "$GITHUB_STEP_SUMMARY"
+          done

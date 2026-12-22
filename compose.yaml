@@ -1,0 +1,57 @@
+x-logging: &bounded-logs
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    image: ${LIFESYNC_API_IMAGE:?Set approved API image}
+    logging: *bounded-logs
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      LIFESYNC_DATABASE_URL: ${LIFESYNC_DATABASE_URL:?Set runtime DSN}
+      LIFESYNC_ORIGIN: ${LIFESYNC_ORIGIN:?Set HTTPS origin}
+      LIFESYNC_PROXY_IP: 172.29.133.2
+      LIFESYNC_SUPABASE_URL: ${LIFESYNC_SUPABASE_URL:?Set provider origin}
+      LIFESYNC_PUBLISHABLE_KEY: ${LIFESYNC_PUBLISHABLE_KEY:?Set publishable key}
+      LIFESYNC_SESSION_KEY: ${LIFESYNC_SESSION_KEY:?Set session key}
+    volumes:
+      - type: bind
+        source: ${LIFESYNC_DB_CA:?Set path to database CA}
+        target: /run/db-ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [app]
+  web:
+    image: ${LIFESYNC_WEB_IMAGE:?Set approved web image}
+    logging: *bounded-logs
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      LIFESYNC_ORIGIN: ${LIFESYNC_ORIGIN:?Set HTTPS origin}
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:${HTTPS_PORT:-443}"
+    volumes:
+      - certificates:/data
+    networks:
+      app:
+        ipv4_address: 172.29.133.2
+
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: 172.29.133.0/24
+          ip_range: 172.29.133.128/25
+volumes:
+  certificates:

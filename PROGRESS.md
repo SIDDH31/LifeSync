@@ -1,0 +1,43 @@
+# LifeSync development status
+
+This source snapshot contains the First Light interface and local Planify
+workflow. The [README](README.md) lists setup and verification commands.
+See [known limitations](docs/KNOWN_ISSUES.md) before staging.
+
+## Open-source release checks
+
+The public checkout passed 29 web tests, 8 deployment tests, linting,
+type checking and a production frontend build. The research suite initially
+failed on a clean clone because the archives and processed data are excluded.
+All 31 research tests passed with the existing verified local inputs supplied
+from outside the checkout. See [research setup](README.md#optional-research-tests).
+
+## Development milestones
+
+| Phase | Status | Deliverables | Tests and review | Remaining tasks |
+| --- | --- | --- | --- | --- |
+| 0 · Repository setup | Complete | All 12 requested files, including instructions, Git rules, documentation, and tracking files | Repository, documentation, and ignore checks passed | None within Phase 0 |
+| 1 · Requirements and design | Design delivered, local implementation authorized in stages | Scope, journeys, measurement rules, architecture, data dictionary, ML plan, privacy and deployment design | Document structure, links, Mermaid syntax and worked examples passed | Confirm remaining MVP decisions before hosted release. |
+| 2 · Dataset research and acquisition | Complete | Initial catalog, two UCI archives, acquisition and audit tools, synthetic fixtures, cold-start and collection plans | Seven offline tests, clean downloads, fixture replay, docs and Git exclusions passed | Additional acquisition covered in Phase 2.1 |
+| 2.1 · Additional research datasets | Complete | Four additional longitudinal studies, pinned acquisition and label coverage audit | Eight local files verified against upstream bytes, nine tests passed | Phase 3 authorized subsequently |
+| 3 · Exploratory data analysis and preprocessing | Complete | Three executed notebooks, 13 table profiles, seven CSVs, schema and reusable transformations | 15 tests passed, five figures reviewed, all matrices reproduced | Phase 4 authorized subsequently |
+| 4 · Database and personal data collection | Complete | Migrations, seed, tracking, measures, snapshots, training stream, privacy functions and ER diagram | 20 PostgreSQL tests and 15 existing data tests passed | Hosted identity, app integration and scheduling pending separate approval |
+| 4.1 · Audit corrections | Complete | Migration 004, live progress, six regression tests, unified checks and status corrections | 26 PostgreSQL tests passed | Apply to any future persistent installation and check provider integration |
+| 5 · Baseline machine learning development | Complete | 10 supervised and 8 clustering pipelines, 5 figures, results and learning notes | 20 research tests passed, fresh training reproduced metrics and artifacts | Collect first-party observations only after pilot approval |
+| 5.1 · Application integration | Partly covered by Phases 7 and 8 | Local API, authentication adapter and tracking screens | See Phases 7 and 8 | Hosted integration and privacy operations subject to approval |
+| 5.2 · Patterns and data quality | Partly covered by Phases 7–9 | Daily, weekly and monthly summaries, charts and recorded start-hour patterns | See Phases 7–9 | Quality report, pilot safeguards and modeling readiness subject to approval |
+| 6 · Advanced machine learning and evaluation | Complete | 54 search trials, 10 versioned artifacts, 3 figures, transfer evaluations, explanations and model cards | 28 research and 26 PostgreSQL tests passed, run reproduced | No production promotion. Fresh personal outcomes still required |
+| 6.1 · Personal model validation | Real validation pending | Candidate code and historical comparisons integrated in Phase 9 | Synthetic software checks only | Obtain approval, establish permitted data and evaluate on later observations |
+| 7 · Backend development | Complete locally | FastAPI, migration 005, session and tracking workflows, statistics, forecast reads, recommendation previews and OpenAPI | 18 backend, 26 database and 28 research tests passed | Live provider and deployment checks before any pilot. Client covered by Phase 8. |
+| 8 · Frontend and UI/UX development | Complete locally | Static Next.js client, responsive themes, tracking and planning, charts, reports, settings, API client, demo and Playwright tests | ESLint, TypeScript, production build, 9 frontend tests and 1 HTTPS integration test passed | Hosted mail, other browsers, accessibility audit and release readiness remain pending |
+| 9 · Machine learning integration | Complete locally, production release withheld | Migration 006, shared personal training and inference contract, version management, feedback, observed outcomes, rules and patterns | Checkpoint review passed 28 research, 26 database, 26 backend, 11 frontend and 2 HTTPS tests. Synthetic latency and repeatability measured | Consented first-party data, independent validation, reviewed thresholds, deployment and explicit model approval |
+| 10 · Intelligent scheduling | Complete locally | Migration 007, CP-SAT and priority baseline, consent-aware ranking, daily and weekly previews, signed decisions, manual overrides, replanning and saved timeline | 28 research, 26 database, 35 backend, 11 frontend and 2 HTTPS tests passed | Hosted verification, pilot evaluation of weights and load testing. Calendar sync and predictive slot models remain future work. |
+| 11 · Personalization and continuous learning | Complete locally, real benefit unverified | Migrations 008–009, opt-in history, timing feedback, drift, insights, reset, weekly candidates, recovery and LS-11 | 29 research, 27 database, 46 backend, 12 frontend and 2 HTTPS tests passed after correcting P11-1 to P11-4 | First-party validation, approved release thresholds, hosted verification and independent review before use with real accounts |
+| 12 · Comprehensive testing and security review | Complete locally, production unverified | Categorized audit, request guards, paginated habit activity, ML timing and reproducibility corrections, isolated research dependencies | 31 research, 27 database, 52 backend, 4 supplemental, 15 web and 2 HTTPS tests passed. Lint, type checks, build and final dependency scans passed. | Validate live identity, deployment controls, recovery, realistic load, accessibility and first-party model performance before release |
+| 13 · Deployment and portfolio preparation | Complete locally, hosted release pending | Docker images, HTTPS, environment template, CI and delivery, database recovery, health and monitoring, portfolio and scope report | 136 tests passed across final runs. Build, rehearsal, monitoring, recovery, dependency and documentation checks passed. | Monitor P13-4, approve staging, verify live delivery and recovery, validate personal models before release |
+| 13.1 · Daily local use | Complete locally | Antigravity terminal launcher, private HTTPS, local Supabase Auth, terminal codes, persistent PostgreSQL, database access and paired backups | Browser registration, login, saved task after container replacement, focus review, both restores and release rerun passed | Regular backups. Shared hosting and machine-loss recovery remain outside local verification. |
+| 14 · Frontend and workflow review | In progress | Sliding landing story, timer repair, dashboard actions, forecast visibility, habit prompts and goal coaching | See [research](docs/ML_EXPERIMENTS.md) | Live on-device AI evaluation, broader workspace review, device testing and personal model approval remain open |
+| 14.1 · Planify | Complete locally | Chat as signed-in home, Plan and Ask, draft revision, review and reset | See [research](docs/ML_EXPERIMENTS.md) | Review response quality with users. Personal model integration requires separate approval. |
+| 14.2 · Study ML | Complete locally | Optional public study comparisons for a single Planify turn, documented export and replay | See [research](docs/ML_EXPERIMENTS.md) | Prospective evaluation of advice and any broader model use require separate approval |
+| 14.3 · Worldwide delivery feasibility | Review complete | [Cost, storage and device comparison](docs/PLANIFY_DELIVERY.md) and local probe | Two runs at both widths passed | Provider, deployment and architecture choices pending. Redesign authorized subsequently. |
+| 14.4 · First Light | Delivered locally, field testing open | Frontend redesign, project checks and fixes, [report](docs/FIRST_LIGHT.md) | See [verification](docs/FIRST_LIGHT.md) | Physical device and assistive technology review, dependency upgrades and public release remain separate. |

@@ -1,0 +1,12 @@
+# These ports live exclusively on the private Docker network.
+https://web:9443 {
+    tls /run/tls/web.crt /run/tls/web.key
+    handle_path /auth/v1/* {
+        reverse_proxy auth:9999
+    }
+}
+
+:9080 {
+    root * /srv-mail
+    file_server
+}

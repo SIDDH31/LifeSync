@@ -1,0 +1,9 @@
+# Private personal candidate fitting and integration tests only.
+-r apps/api/requirements.txt
+# Starlette's test client. Production provider calls still use the API dependencies.
+httpx2==2.18.1
+numpy==2.3.5
+scipy==1.16.3
+scikit-learn==1.7.2
+joblib==1.5.2
+threadpoolctl==3.5.0
