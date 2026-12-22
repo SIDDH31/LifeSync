@@ -12,6 +12,12 @@ and anonymous task denial. The owner then approved GitHub sign-in through
 Supabase and separate hosting where useful. The public export excludes
 account pages. Full GitHub consent, load, recovery and privacy review remain open.
 
+Both services went live on commit `6821308`. The [public site](https://lifesync-web-kheg.onrender.com/)
+passed 390 and 1440 pixel browser checks without API calls. The account site
+returned ready, denied anonymous tasks, and sent canceled sign-ins back to
+login. A fresh browser reached GitHub's login screen. Successful consent and
+returning-user verification remain open.
+
 The GitHub and CDN update passed 29 browser tests, nine deployment tests,
 four API review checks and 64 API tests on rerun. The first API run had one
 503 on ML consent that did not recur. Public build checks passed at 390 and

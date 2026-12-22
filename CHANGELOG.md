@@ -6,6 +6,7 @@
   and a retry path for canceled or expired attempts.
 - Kept the local email workflow. Added an independent public build and
   browser checks for account links, sample data and terms.
+- Deployed the public site and account service from commit `6821308`.
 
 ## Public viewing and hosted pilot
 

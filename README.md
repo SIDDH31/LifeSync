@@ -1,5 +1,7 @@
 # LifeSync
 
+[Open LifeSync](https://lifesync-web-kheg.onrender.com/) · [Try the demo](https://lifesync-web-kheg.onrender.com/demo/recommendations/)
+
 **Hosted pilot** · [Sign in with GitHub](https://lifesync-planner.onrender.com/login/)
 or explore the sample demo without an account. The first sign-in creates a
 LifeSync profile. The app may take a minute to wake. Saved entries persist online.

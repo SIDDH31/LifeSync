@@ -39,6 +39,10 @@ endpoint. Saved tasks and other account entries still use the API.
 
 ### Public frontend
 
+The [public site](https://lifesync-web-kheg.onrender.com/) links to the
+[account service](https://lifesync-planner.onrender.com/login/). Both deployments
+are manual. Check the deployed commit on each after a release.
+
 Deploy a separate free Render Static Site from the same reviewed commit,
 with automatic deployment off. Set the root to `apps/web`, Node to 24,
 `SKIP_INSTALL_DEPS=true`, `NEXT_PUBLIC_LIFESYNC_PILOT=1` and
