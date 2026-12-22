@@ -63,7 +63,7 @@ def configure(env, folder):
         LIFESYNC_PUBLISHABLE_KEY=settings.publishable_key,
         LIFESYNC_SESSION_KEY=settings.session_key,
         LIFESYNC_STUDY_MODELS="1",
-        LIFESYNC_GITHUB_ONLY="1",
+        LIFESYNC_OAUTH_ONLY="1",
         PYTHONDONTWRITEBYTECODE="1",
     )
     web = dict(

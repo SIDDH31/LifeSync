@@ -30,15 +30,29 @@ def bootstrap(identity: Identity, response: Response) -> s.Browser:
     return browser(response, identity.bootstrap())
 
 
+@router.get("/auth/providers", tags=["Identity"])
+def providers(request: Request) -> list[str]:
+    if not request.app.state.settings.oauth_only:
+        return []
+    return request.app.state.provider.enabled_providers()
+
+
 @router.post("/auth/github", tags=["Identity"])
-def github_start(identity: Identity, data: s.GitHubStart) -> s.GitHubRedirect:
-    return s.GitHubRedirect(url=identity.github_start(data.zone))
+def github_start(identity: Identity, data: s.OAuthStart) -> s.OAuthRedirect:
+    return s.OAuthRedirect(url=identity.oauth_start(data.zone, "github"))
 
 
-@router.get("/auth/github/callback", tags=["Identity"], status_code=303)
-def github_callback(identity: Identity, request: Request) -> RedirectResponse:
+@router.post("/auth/google", tags=["Identity"])
+def google_start(identity: Identity, data: s.OAuthStart) -> s.OAuthRedirect:
+    if "google" not in identity.provider.enabled_providers():
+        raise Failure(503, "provider_disabled", "Google sign-in unavailable")
+    return s.OAuthRedirect(url=identity.oauth_start(data.zone, "google"))
+
+
+@router.get("/auth/oauth/callback", tags=["Identity"], status_code=303)
+def oauth_callback(identity: Identity, request: Request) -> RedirectResponse:
     codes = request.query_params.getlist("code")
-    failure = RedirectResponse("/login/?github=failed", status_code=303)
+    failure = RedirectResponse("/login/?signin=failed", status_code=303)
     if (
         "error" in request.query_params
         or len(codes) != 1
@@ -46,7 +60,7 @@ def github_callback(identity: Identity, request: Request) -> RedirectResponse:
     ):
         return failure
     try:
-        issued, new_user = identity.github_finish(codes[0])
+        issued, new_user = identity.oauth_finish(codes[0])
     except Failure:
         return failure
     response = RedirectResponse(

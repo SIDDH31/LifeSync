@@ -78,7 +78,7 @@ class Auth:
         self.raw = raw
         self.csrf = csrf
         self.client = client
-        self.github_only = settings.github_only
+        self.oauth_only = settings.oauth_only
         self.key = settings.session_key.encode()
         self.cipher = Fernet(self.key)
 
@@ -119,27 +119,32 @@ class Auth:
         ]:
             raise Failure(422, "invalid_zone", "Unknown time zone")
 
-    def github_start(self, zone):
-        if not self.github_only:
-            raise Failure(404, "disabled", "GitHub sign-in unavailable")
+    def oauth_start(self, zone, provider):
+        if not self.oauth_only:
+            raise Failure(404, "disabled", "Social sign-in unavailable")
         verifier = secrets.token_urlsafe(48)
         digest = hashlib.sha256(verifier.encode("ascii")).digest()
         with self.db.transaction():
             row = self.checked(False)
             self.check_zone(zone)
-            self.store.limit(self.digest("github:" + self.client), 30, 60)
+            self.store.limit(self.digest("oauth:" + self.client), 30, 60)
             self.db.execute(
                 """UPDATE lifesync_web.sessions SET sealed=%s, attempts=0,
                 expires=now()+interval '10 minutes', idle_until=now()+interval '10 minutes'
                 WHERE digest=%s""",
-                (self.seal({"verifier": verifier, "zone": zone}), row["digest"]),
+                (
+                    self.seal(
+                        {"verifier": verifier, "zone": zone, "provider": provider}
+                    ),
+                    row["digest"],
+                ),
             )
-        return self.provider.github_url(
-            base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+        return self.provider.oauth_url(
+            base64.urlsafe_b64encode(digest).rstrip(b"=").decode(), provider
         )
 
-    def github_finish(self, code):
-        if not self.github_only:
+    def oauth_finish(self, code):
+        if not self.oauth_only:
             raise unauthorized()
         with self.db.transaction():
             row = self.checked(False)
@@ -153,11 +158,13 @@ class Auth:
                 "UPDATE lifesync_web.sessions SET attempts=1 WHERE digest=%s",
                 (row["digest"],),
             )
-        subject, pair = self.provider.github_exchange(code, challenge["verifier"])
+        subject, pair = self.provider.oauth_exchange(
+            code, challenge["verifier"], challenge.get("provider", "github")
+        )
         return self.finish(row, subject, pair, True, challenge["zone"])
 
     def send(self, email, register, zone):
-        if self.github_only:
+        if self.oauth_only:
             raise Failure(404, "disabled", "Email sign-in unavailable")
         with self.db.transaction():
             row = self.checked(False)
@@ -175,7 +182,7 @@ class Auth:
         self.provider.request_code(email, register)
 
     def verify(self, code):
-        if self.github_only:
+        if self.oauth_only:
             raise unauthorized()
         with self.db.transaction():
             row = self.checked(False)

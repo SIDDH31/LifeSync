@@ -41,7 +41,7 @@ def check_hosted(port):
             )
             if expected == 303:
                 require(
-                    response.getheader("Location") == "/login/?github=failed",
+                    response.getheader("Location") == "/login/?signin=failed",
                     "OAuth cancellation must return to a clean sign-in URL",
                 )
             if path == "/" and expected == 200:

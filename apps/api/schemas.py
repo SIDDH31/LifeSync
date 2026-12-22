@@ -49,11 +49,11 @@ Name = text_field(100)
 Retention = Annotated[StrictInt, Field(ge=1, le=36500)]
 
 
-class GitHubStart(Input):
+class OAuthStart(Input):
     zone: Zone
 
 
-class GitHubRedirect(BaseModel):
+class OAuthRedirect(BaseModel):
     url: str
 
 

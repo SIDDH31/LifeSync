@@ -8,12 +8,14 @@ import { errorText } from "@/lib/model";
 import { Brand, Theme } from "./brand";
 import { TermsLink } from "./terms";
 import { Button } from "./ui/button";
+type Provider = "google" | "github";
 const hosted = process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1";
 const localMail = process.env.NEXT_PUBLIC_LIFESYNC_LOCAL_MAIL === "1";
 export function Auth({ register }: { register: boolean }) {
   const router = useRouter();
   const [api, setApi] = useState(createApi);
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [providers, setProviders] = useState<Provider[] | null>(null);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -37,11 +39,9 @@ export function Auth({ register }: { register: boolean }) {
           if (value) setError("");
           else if (
             hosted &&
-            new URLSearchParams(window.location.search).has("github")
+            new URLSearchParams(window.location.search).has("signin")
           ) {
-            setError(
-              "GitHub sign-in didn’t finish. Try again in this browser.",
-            );
+            setError("Sign-in didn’t finish. Try again in this browser.");
             window.history.replaceState(null, "", window.location.pathname);
           }
         }
@@ -57,6 +57,22 @@ export function Auth({ register }: { register: boolean }) {
       active = false;
     };
   }, [api]);
+
+  useEffect(() => {
+    if (!hosted || signedIn !== false) return;
+    let active = true;
+    api.read<Provider[]>("/auth/providers").then(
+      (items) => {
+        if (active) setProviders(items);
+      },
+      () => {
+        if (active) setProviders([]);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [api, signedIn]);
 
   // Only the sign-in screen may start fresh. Never replay an old code,
   // logout request or workspace edit against a different browser session.
@@ -75,7 +91,7 @@ export function Auth({ register }: { register: boolean }) {
     ) {
       restart(
         hosted
-          ? "Your sign-in session expired. Continue with GitHub again."
+          ? "Your sign-in session expired. Choose a sign-in method again."
           : "The sign-in session changed or expired. Request a new code to continue.",
       );
     } else {
@@ -94,14 +110,18 @@ export function Auth({ register }: { register: boolean }) {
       setBusy(false);
     }
   }
-  async function github() {
+  async function signIn(provider: Provider) {
     if (busy || signedIn !== false) return;
     setBusy(true);
     setError("");
     try {
-      const { url } = await api.write<{ url: string }>("POST", "/auth/github", {
-        zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-      });
+      const { url } = await api.write<{ url: string }>(
+        "POST",
+        "/auth/" + provider,
+        {
+          zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        },
+      );
       window.location.assign(url);
     } catch (e) {
       handleFailure(e);
@@ -171,15 +191,57 @@ export function Auth({ register }: { register: boolean }) {
         ) : hosted ? (
           <div className="stack">
             <h1>{register ? "Join LifeSync" : "Welcome back"}</h1>
-            <p>
-              Sign in with GitHub. Your first visit creates a LifeSync account.
-            </p>
-            <Button disabled={busy} onClick={github}>
-              {busy ? "Opening GitHub…" : "Continue with GitHub"} <ArrowRight />
-            </Button>
+            <p>Your first sign-in creates a LifeSync account.</p>
+            {providers === null ? (
+              <p role="status">Checking sign-in options…</p>
+            ) : (
+              <>
+                {providers.includes("google") && (
+                  <Button disabled={busy} onClick={() => signIn("google")}>
+                    Continue with Google <ArrowRight />
+                  </Button>
+                )}
+                {providers.includes("github") && (
+                  <Button
+                    variant={providers.includes("google") ? "ghost" : "outline"}
+                    disabled={busy}
+                    onClick={() => signIn("github")}
+                  >
+                    {providers.includes("google")
+                      ? "Returning with GitHub?"
+                      : "Continue with GitHub"}
+                  </Button>
+                )}
+                {!providers.length && (
+                  <>
+                    <p role="alert">
+                      Sign-in options are unavailable. Try again or explore the
+                      demo below.
+                    </p>
+                    <Button disabled={busy} onClick={() => restart()}>
+                      Retry
+                    </Button>
+                  </>
+                )}
+                {providers.includes("google") && (
+                  <small>
+                    Use your Google account, including Gmail. Returning users
+                    can keep their original sign-in method.
+                  </small>
+                )}
+              </>
+            )}
             {error && <p role="alert">{error}</p>}
             <small>
-              By continuing, you agree to the <TermsLink />.
+              By continuing, you agree to the <TermsLink />.{" "}
+              <Link
+                href="/privacy/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline"
+              >
+                Privacy Policy
+              </Link>
             </small>
             <p>
               Hosted pilot · Use fictional records. Saved entries are stored

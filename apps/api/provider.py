@@ -25,7 +25,11 @@ class LinkedIdentity(BaseModel):
     provider: str
 
 
-class GitHubIdentity(Identity):
+class AuthMethods(BaseModel):
+    external: dict[str, bool]
+
+
+class SocialIdentity(Identity):
     identities: list[LinkedIdentity]
 
 
@@ -76,13 +80,17 @@ class Provider:
             raise Failure(401, "invalid_identity", "Verification failed")
         return identity.id, pair
 
-    def github_url(self, challenge):
+    def enabled_providers(self):
+        settings = self.call("settings", model=AuthMethods)
+        return [name for name in ("google", "github") if settings.external.get(name)]
+
+    def oauth_url(self, challenge, provider):
         return (
             self.url
             + "authorize?"
             + urlencode(
                 {
-                    "provider": "github",
+                    "provider": provider,
                     "redirect_to": self.origin + "/",
                     "code_challenge_method": "s256",
                     "code_challenge": challenge,
@@ -90,15 +98,15 @@ class Provider:
             )
         )
 
-    def github_exchange(self, code, verifier):
+    def oauth_exchange(self, code, verifier, provider):
         pair = self.call(
             "token?grant_type=pkce",
             {"auth_code": code, "code_verifier": verifier},
             model=Tokens,
         )
-        user = self.call("user", access=pair.access_token, model=GitHubIdentity)
-        if not any(identity.provider == "github" for identity in user.identities):
-            raise Failure(401, "invalid_identity", "GitHub verification failed")
+        user = self.call("user", access=pair.access_token, model=SocialIdentity)
+        if not any(identity.provider == provider for identity in user.identities):
+            raise Failure(401, "invalid_identity", "Sign-in verification failed")
         return user.id, pair
 
     def refresh(self, token):

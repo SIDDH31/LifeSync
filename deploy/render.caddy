@@ -23,11 +23,11 @@ handle @insecure {
     query error=*
 }
 handle @oauthCode {
-    rewrite * /api/v1/auth/github/callback
+    rewrite * /api/v1/auth/oauth/callback
     reverse_proxy 127.0.0.1:8000 {
         header_up X-Forwarded-Proto https
     }
 }
 handle @oauthError {
-    redir * /login/?github=failed 303
+    redir * /login/?signin=failed 303
 }

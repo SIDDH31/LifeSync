@@ -65,7 +65,7 @@ class ReleaseChecks(unittest.TestCase):
             )
             self.assertIn("sslmode=verify-full", api["LIFESYNC_DATABASE_URL"])
             self.assertEqual(web["LIFESYNC_UPSTREAM"], "127.0.0.1:8000")
-            self.assertEqual(api["LIFESYNC_GITHUB_ONLY"], "1")
+            self.assertEqual(api["LIFESYNC_OAUTH_ONLY"], "1")
             self.assertNotIn("PRIVATE_BUILD_SETTING", api)
             for name in (
                 "LIFESYNC_SESSION_KEY",

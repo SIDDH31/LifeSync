@@ -50,6 +50,7 @@ class ProviderFixture:
         self.outage = False
         self.pkce = {}
         self.linked = "github"
+        self.google = True
 
     def __call__(self, req):
         assert req.headers["apikey"] == "sb_publishable_fixture"
@@ -58,6 +59,13 @@ class ProviderFixture:
         if self.outage:
             raise httpx.ConnectError("fixture")
         body = json.loads(req.content or b"{}")
+        if op == "settings":
+            return httpx.Response(
+                200,
+                json={
+                    "external": {"google": self.google, "github": True, "apple": True}
+                },
+            )
         if op == "otp":
             if body["create_user"]:
                 self.users.setdefault(body["email"], str(uuid4()))
@@ -180,7 +188,7 @@ class ApiTests(unittest.TestCase):
         return email
 
     def github_mode(self):
-        self.app.state.settings = replace(self.settings, github_only=True)
+        self.app.state.settings = replace(self.settings, oauth_only=True)
 
     def github_begin(self, client=None):
         result = self.call(
@@ -200,9 +208,9 @@ class ApiTests(unittest.TestCase):
         self.provider.pkce[code] = args["code_challenge"][0]
         return code
 
-    def callback(self, code, expected="/login/?github=failed", client=None):
+    def callback(self, code, expected="/login/?signin=failed", client=None):
         response = (client or self.client).get(
-            PREFIX + "/auth/github/callback?code=" + code, follow_redirects=False
+            PREFIX + "/auth/oauth/callback?code=" + code, follow_redirects=False
         )
         self.assertEqual(response.status_code, 303, response.text)
         self.assertEqual(response.headers["location"], expected)
@@ -251,6 +259,31 @@ class ApiTests(unittest.TestCase):
         )
         self.callback(code)
         self.assertEqual(self.provider.calls.count("token"), 2)
+
+    def test_google_provider_discovery_and_binding(self):
+        self.assertEqual(self.call("GET", "/auth/providers").json(), [])
+        self.github_mode()
+        self.provider.google = False
+        self.assertEqual(self.call("GET", "/auth/providers").json(), ["github"])
+        path = "/auth/google"
+        self.call("POST", path, 503, {"zone": "UTC"})
+        self.provider.google = True
+        self.assertEqual(
+            self.call("GET", "/auth/providers").json(), ["google", "github"]
+        )
+        for provider in ("github", "google"):
+            self.provider.linked = provider
+            response = self.call("POST", path, 200, {"zone": "UTC"})
+            query = parse_qs(urlsplit(response.json()["url"]).query)
+            self.assertEqual(query["provider"], ["google"])
+            code = str(uuid4())
+            self.provider.pkce[code] = query["code_challenge"][0]
+            self.callback(
+                code,
+                "/onboarding/" if provider == "google" else "/login/?signin=failed",
+            )
+        self.client.headers.pop("X-CSRF-Token")
+        self.assertTrue(self.call("GET", "/auth/csrf").json()["authenticated"])
 
     def test_github_guards_and_outage(self):
         path = "/auth/github"

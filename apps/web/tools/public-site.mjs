@@ -18,6 +18,7 @@ const files = [
   "_next",
   "demo",
   "terms",
+  "privacy",
   "404",
   "_not-found",
   "404.html",
