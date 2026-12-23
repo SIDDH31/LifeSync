@@ -9,6 +9,9 @@ Seven cloud adapter and Study tests passed with no live inference. Python lint,
 frontend type checking, lint, the pilot build and six targeted Planify tests
 passed. A simulated signed-in browser check verified opt-in, one-message
 isolation and reset. Paused at the owner's 1% weekly limit. No live deployment.
+On 23 December, all five offline cloud adapter tests and test-file lint passed.
+New coverage verifies the shared process cap, UTC reset, cloud response label
+and rejection of truncated plans. No provider calls were made.
 Remaining work includes real provider
 verification, authenticated integration and UX tests, plan provenance on
 save, quota checks across restarts and evaluation before launch.

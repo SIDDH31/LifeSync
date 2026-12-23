@@ -2,6 +2,7 @@
 
 ## Phase 15 · Unreleased
 
+- Tested shared cloud limits, daily reset and plan response handling offline.
 - Added an optional Cloudflare Workers AI path for the hosted coach. It
   requires server configuration and fresh user consent per message.
 
