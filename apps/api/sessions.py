@@ -85,6 +85,23 @@ class Auth:
     def digest(self, value):
         return hmac.new(self.key, value.encode(), "sha256").hexdigest()
 
+    def reserve_cloud(self, subject) -> bool:
+        """Count attempts across processes. Release both locks before HTTP."""
+        try:
+            with self.db.transaction():
+                day = self.db.execute(
+                    "SELECT (now() AT TIME ZONE 'UTC')::date AS day"
+                ).fetchone()["day"]
+                # A fresh bucket every UTC day. Existing expiry cleanup removes old ones.
+                self.store.limit(self.digest(f"cloud:{day}:{subject}"), 10, 86400)
+                self.store.limit(self.digest(f"cloud:{day}:all"), 100, 86400)
+        except Failure as error:
+            if error.code != "rate_limit":
+                raise
+            # The transaction rolls back both counters on denial.
+            return False
+        return True
+
     def seal(self, data):
         return self.cipher.encrypt(json.dumps(data).encode())
 

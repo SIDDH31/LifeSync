@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 from monitor import summarize
 
 ROOT = Path(__file__).resolve().parents[1]
+MIGRATION_COUNT = len(list((ROOT / "db/migrations").glob("*.sql")))
 
 
 def free_port():
@@ -176,7 +177,7 @@ def run(folder):
             "BEGIN;\n" + (ROOT / "db/seed.sql").read_text(encoding="utf8") + "\nCOMMIT;"
         )
         require(
-            sql("SELECT count(*) FROM lifesync_admin.migrations;") == "10",
+            sql("SELECT count(*) FROM lifesync_admin.migrations;") == str(MIGRATION_COUNT),
             "Migration count",
         )
         print(
@@ -265,7 +266,7 @@ def run(folder):
                           (SELECT count(*) FROM lifesync.users WHERE synthetic),
                           (SELECT count(*) FROM lifesync.tasks),
                           (SELECT count(*) FROM lifesync_web.sessions);"""
-        require(sql(check, "restore_test") == "10|2|2|0", "Restore verification failed")
+        require(sql(check, "restore_test") == f"{MIGRATION_COUNT}|2|2|0", "Restore verification failed")
         print(
             "Restore to a fresh database verified with two synthetic accounts and no sessions."
         )

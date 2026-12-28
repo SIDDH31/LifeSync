@@ -528,3 +528,23 @@ main[data-screen="recommendations"] .goal-form {
     display: none;
   }
 }
+
+.planify-dock .cloud-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.planify-dock .cloud-choice input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}

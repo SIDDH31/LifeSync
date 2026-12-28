@@ -7,6 +7,11 @@ message goes to Workers AI. Previous chat, raw study history, identity and
 workspace records stay out of provider requests. Keep paid plans disabled.
 Prior local-only guidance applies whenever this option is off.
 
+On 28 December the owner approved a limited Workers AI token, private
+backend configuration and fictional test prompts. Use the existing
+PostgreSQL throttle table for cross-process daily limits. Migration 011
+extends the goal source constraint so cloud drafts retain their origin.
+
 ## 22 December 2026 · Hosted sign-in and Planify
 
 The owner approved free Google sign-in through Supabase and skipped Apple.

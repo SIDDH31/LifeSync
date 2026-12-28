@@ -1378,6 +1378,79 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(response.json()["source"], "unavailable")
         self.assertEqual(self.call("GET", "/goals").json(), [])
 
+    def test_cloud_is_opt_in_and_limited_across_requests(self):
+        query = {
+            "message": "Help me rehearse",
+            "mode": "ask",
+            "cloud_consent": True,
+            "context": "Private prior turn",
+        }
+        self.call("POST", "/coach", 401, query)
+        self.register()
+        env = {
+            "LIFESYNC_CF_ACCOUNT": "a" * 32,
+            "LIFESYNC_CF_TOKEN": "fixture",
+            "LIFESYNC_CLOUD_FREE_CONFIRMED": "1",
+            "LIFESYNC_LOCAL_COACH": "0",
+        }
+        with (
+            patch.dict("os.environ", env),
+            patch("apps.api.cloud_coach.httpx.Client.post") as send,
+        ):
+            send.return_value.json.return_value = {
+                "choices": [
+                    {"finish_reason": "stop", "message": {"content": "Rehearse aloud."}}
+                ]
+            }
+            self.assertTrue(self.call("GET", "/me").json()["cloud_coach"])
+            self.call("POST", "/coach", 422, query | {"cloud_consent": "true"})
+            self.call("POST", "/coach", 200, query | {"cloud_consent": False})
+            send.assert_not_called()
+            for _ in range(10):
+                self.assertEqual(
+                    self.call("POST", "/coach", 200, query).json()["source"], "cloud_ai"
+                )
+            self.assertNotIn("Private prior turn", str(send.call_args.kwargs))
+            self.assertEqual(
+                self.call("POST", "/coach", 200, query).json()["source"], "unavailable"
+            )
+            self.assertEqual(send.call_count, 10)
+            # Another user still has quota. Shared cap denial rolls back their reservation.
+            other = self.browser()
+            self.register(other)
+            self.assertEqual(
+                self.call("POST", "/coach", 200, query, client=other).json()["source"],
+                "cloud_ai",
+            )
+            self.db.execute("UPDATE lifesync_web.throttles SET hits=100 WHERE hits=11")
+            self.assertEqual(
+                self.call("POST", "/coach", 200, query, client=other).json()["source"],
+                "unavailable",
+            )
+            self.assertEqual(send.call_count, 11)
+            self.db.execute("UPDATE lifesync_web.throttles SET expires=now()")
+            self.assertEqual(
+                self.call("POST", "/coach", 200, query).json()["source"], "cloud_ai"
+            )
+
+    def test_cloud_plan_keeps_origin_after_review(self):
+        self.register()
+        draft = {
+            "title": "Rehearse a talk",
+            "weekly_minutes": 60,
+            "source": "cloud_ai",
+            "deadline": str(datetime.now(UTC).date() + timedelta(days=7)),
+            "steps": [
+                {
+                    "title": "Time the talk",
+                    "criterion": "Record the duration",
+                    "minutes": 10,
+                }
+            ],
+        }
+        self.call("POST", "/goals", 201, draft, key())
+        self.assertEqual(self.call("GET", "/goals").json()[0]["source"], "cloud_ai")
+
     def test_planify_question_is_text_only(self):
         self.register()
         with (

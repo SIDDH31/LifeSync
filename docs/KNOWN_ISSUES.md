@@ -1,18 +1,19 @@
 # Known issues
 
-## Phase 15 · Not live
+## Phase 15 · Cloud limits
 
-No live Workers AI validation yet. Local limits reset on process restart.
-Cloud plan drafts use the existing custom category during review and save.
-Only the chat shows the cloud source. No previous turns are shared, so
-follow-ups must restate needed details. Verify the free account before use.
+A plan's source describes the origin of a draft, including one edited before
+saving. It is supplied by the client and is not an audit guarantee. No previous
+turns are sent to Cloudflare. Restate needed details in each approved message.
+Keep Workers on Free. Changes of session key reset the keyed daily counters.
+Provider capacity can run out before the application request cap.
 
 ## Hosted pilot
 
 A Google sign-in reached a LifeSync profile. Returning access across
 different browsers and provider combinations needs further verification.
-The free pilot has no shared generative model. Browser model support
-varies. Without it, English rules cover a limited set of goals and questions.
+The demo has no cloud model. Browser model support varies. Without
+an available model, English rules cover a limited set of goals and questions.
 Spell out unfamiliar tasks after “Steps:”. A matching word cannot prove a
 draft is correct. Check effort, completion criteria and deadlines before saving.
 Email codes are disabled in

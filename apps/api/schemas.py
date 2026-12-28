@@ -170,7 +170,7 @@ class GoalBrief(Input):
     ] = ""
     deadline: date
     weekly_minutes: Annotated[StrictInt, Field(ge=5, le=10080)]
-    source: Literal["rules", "local_ai", "custom"]
+    source: Literal["rules", "local_ai", "cloud_ai", "custom"]
 
 
 class StepDraft(Input):

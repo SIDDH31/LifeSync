@@ -13,7 +13,17 @@ before deploying the web export that requests goals.
 Authenticated `POST /coach` accepts `{"message":"Study calculus in 4 days"}`
 with the usual origin and CSRF checks. Planify sends a `message` of up
 to 2,000 characters and optional `context` of up to 1,000 characters
-summarizing the latest draft and previous reply. All are untrusted inputs.
+summarizing the latest draft and previous reply in local mode. All are untrusted inputs.
+
+With explicit consent, the hosted client can send
+`{"cloud_consent":true,"mode":"ask","message":"How do I rehearse a talk?"}`.
+Only this message and fixed instructions are forwarded. The server excludes
+context, identity and Study attachments. A successful answer or outline uses
+`source=cloud_ai`. Missing configuration, exhausted daily allowances (10
+per user and 100 shared), timeouts and unusable provider responses yield
+`source=unavailable`. Auth and validation errors remain explicit. The client
+can still answer locally or ask for more detail. The quota counts attempted
+provider calls, even when they fail. The local path works as follows.
 
 - `mode=plan` (default) returns `source=local_ai` with an `outline` containing
   a validated title and 1–6 editable steps.

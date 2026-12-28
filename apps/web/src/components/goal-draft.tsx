@@ -17,6 +17,7 @@ import { Button } from "./ui/button";
 export const sources = {
   rules: "Rule-based plan",
   local_ai: "On-device AI draft",
+  cloud_ai: "Cloud AI draft",
   custom: "Edited plan",
 };
 export function DraftGoal({ close }: { close: (id?: string) => void }) {
@@ -177,7 +178,11 @@ export function DraftReview({
   const brief = draft;
   const total = draft.steps.reduce((sum, s) => sum + s.minutes, 0);
   function edit(steps: GoalDraft["steps"]) {
-    show({ ...draft, source: "custom", steps });
+    show({
+      ...draft,
+      source: draft.source === "cloud_ai" ? "cloud_ai" : "custom",
+      steps,
+    });
   }
   return (
     <form

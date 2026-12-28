@@ -148,7 +148,7 @@ export type GoalBrief = {
   weekly_minutes: number;
 };
 export type GoalDraft = GoalBrief & {
-  source: "rules" | "local_ai" | "custom";
+  source: "rules" | "local_ai" | "cloud_ai" | "custom";
   steps: { title: string; criterion: string; minutes: number }[];
 };
 export type Goal = Omit<GoalDraft, "steps"> & {

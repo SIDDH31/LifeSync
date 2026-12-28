@@ -2,14 +2,24 @@
 
 ## Phase 15
 
-Leave disabled until a dedicated [Workers Free account](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+Keep cloud inference off unless a [Workers Free account](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 is verified with no paid upgrade. For testing, set LIFESYNC_CF_ACCOUNT and
 LIFESYNC_CF_TOKEN as private backend environment variables with only the
 necessary Workers AI permission. Set LIFESYNC_CLOUD_FREE_CONFIRMED=1 only
 after verifying the plan manually. This flag cannot detect billing changes.
 Unset it and restart to disable. The guard allows ten calls per user and
-100 total per process per UTC day. Never put the token in frontend settings.
+100 total per UTC day across API instances sharing a database and session
+key. Reservations commit before provider contact. Failed attempts count.
+The database uses the existing keyed throttle buckets. No message bodies
+go into them. The free plan is the cost boundary, since requests vary in size.
+Never put the token in frontend settings. Rotate the limited Workers AI token
+before expiry. A failed provider request falls back to browser assistance.
 Test synthetic prompts and fallback before rolling out.
+
+Before enabling, apply migration 011 for cloud goal sources and 012 for
+the UTC validation fast path. Existing goal sources stay valid. To roll
+back, turn off the provider flag first. A version that cannot read
+`cloud_ai` goals is not compatible with workspaces containing those rows.
 
 ## Free hosted pilot
 

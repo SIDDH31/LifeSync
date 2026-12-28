@@ -1,0 +1,120 @@
+import { expect, test } from "@playwright/test";
+import { createDemo } from "../src/lib/demo";
+
+// Serve the real hosted build with a fictional session and intercept all API traffic.
+if (process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1") {
+  for (const width of [390, 1440]) {
+    test(
+      "one-message consent and reviewed cloud plan at " + width,
+      async ({ page }) => {
+        await page.setViewportSize({ width, height: 850 });
+        const demo = createDemo();
+        const sent: unknown[] = [];
+        let saved: unknown;
+        await page.route("**/api/v1/**", async (route) => {
+          const req = route.request();
+          const url = new URL(req.url());
+          const path = url.pathname.slice("/api/v1".length) + url.search;
+          if (path === "/auth/csrf")
+            return route.fulfill({
+              json: { authenticated: true, csrf_token: "fixture" },
+            });
+          if (req.method() === "GET") {
+            const data = await demo.read<Record<string, unknown>>(path);
+            return route.fulfill({
+              json: path === "/me" ? { ...data, cloud_coach: true } : data,
+            });
+          }
+          const body = req.postDataJSON();
+          if (path === "/coach") {
+            sent.push(body);
+            const answer =
+              body.mode === "ask"
+                ? { source: "cloud_ai", answer: "Rehearse once with a timer." }
+                : {
+                    source: "cloud_ai",
+                    outline: {
+                      title: "Pottery fair",
+                      steps: [
+                        {
+                          title: "Contact pottery vendors",
+                          criterion: "Confirm three stalls.",
+                          minutes: 15,
+                        },
+                      ],
+                    },
+                  };
+            return route.fulfill({
+              json: sent.length > 2 ? { source: "unavailable" } : answer,
+            });
+          }
+          if (path === "/goals") {
+            saved = body;
+            return route.fulfill({
+              json: await demo.write("POST", path, body),
+            });
+          }
+          return route.abort();
+        });
+        await page.goto("/recommendations/?mode=ask");
+        const consent = page.getByRole("checkbox", {
+          name: /Use Cloud AI once/,
+        });
+        const chat = page.getByLabel("Message Planify");
+        async function submit(message: string) {
+          await chat.fill(message);
+          await chat.press("Enter");
+        }
+        await expect(
+          page.getByRole("button", { name: "Ask", exact: true }),
+        ).toHaveAttribute("aria-pressed", "true");
+        await expect(consent).not.toBeChecked();
+        await submit("Which deadline comes first?");
+        await expect(page.getByText(/earliest deadline/)).toBeVisible();
+        expect(sent).toEqual([]);
+        await consent.check();
+        await submit("How can I prepare a talk?");
+        await expect(
+          page.getByText("Rehearse once with a timer."),
+        ).toBeVisible();
+        await expect(consent).not.toBeChecked();
+        await page.getByRole("button", { name: "Plan", exact: true }).click();
+        await consent.check();
+        await submit("Organize a pottery fair in five days");
+        await expect(
+          page.getByLabel("Draft title 1", { exact: true }),
+        ).toHaveValue("Contact pottery vendors");
+        await expect(consent).not.toBeChecked();
+        expect(sent).toEqual([
+          {
+            cloud_consent: true,
+            mode: "ask",
+            message: "How can I prepare a talk?",
+          },
+          {
+            cloud_consent: true,
+            mode: "plan",
+            message: "Organize a pottery fair in five days",
+          },
+        ]);
+        await page.getByText("Review and edit tasks").click();
+        await expect(page.getByText(/Cloud AI draft/)).toBeVisible();
+        await page
+          .getByLabel("Step 1", { exact: true })
+          .fill("Confirm pottery vendors");
+        await page.getByRole("button", { name: "Save goal and tasks" }).click();
+        await expect(page.getByText("View goals")).toBeVisible();
+        expect(saved).toMatchObject({ source: "cloud_ai" });
+        await page.getByRole("button", { name: "Ask", exact: true }).click();
+        await consent.check();
+        await submit("How can I protect my breaks?");
+        await expect(page.getByText(/Cloud AI couldn’t provide/)).toBeVisible();
+        await expect(page.getByText(/your 5-minute break/)).toBeVisible();
+        await expect(page.locator("body")).toHaveJSProperty(
+          "scrollWidth",
+          width,
+        );
+      },
+    );
+  }
+}

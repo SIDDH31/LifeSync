@@ -46,6 +46,7 @@ type Turn = {
   draft?: GoalDraft;
   reply?: string;
   source?: "cloud_ai" | "local_ai" | "rules" | "unavailable";
+  cloudFallback?: boolean;
   saved?: boolean;
   times?: string[];
 };
@@ -399,27 +400,31 @@ export function Planify() {
         .filter((t) => t.mode === "plan")
         .map((t) => t.question)
         .join("\n");
-      const resultPlan = await planGoal(brief, data.today, result.outline);
+      const resultPlan = await planGoal(
+        brief,
+        data.today,
+        result.outline,
+        result.source === "cloud_ai" ? "cloud_ai" : "local_ai",
+      );
       if (id !== requestId.current) return;
       const plan = resultPlan.draft;
       reply = plan
         ? {
             ...turn,
-            draft:
-              result.source === "cloud_ai" && plan.source === "local_ai"
-                ? { ...plan, source: "custom" }
-                : plan,
-            source:
-              plan.source === "local_ai"
-                ? result.source === "cloud_ai"
-                  ? "cloud_ai"
-                  : "local_ai"
-                : "rules",
+            draft: plan,
+            source: plan.source === "custom" ? "rules" : plan.source,
             times: timing(data, plan, thread),
           }
         : { ...turn, source: "rules", reply: resultPlan.reply };
     }
-    setTurns([...turns, { ...reply, comparison: result.comparison }]);
+    setTurns([
+      ...turns,
+      {
+        ...reply,
+        cloudFallback: share && reply.source !== "cloud_ai",
+        comparison: result.comparison,
+      },
+    ]);
     wait(false);
   }
   if (draft && review)
@@ -564,6 +569,12 @@ export function Planify() {
                 {t.source === "cloud_ai" && <Origin kind="ai">Cloud AI</Origin>}
                 {t.source === "local_ai" && <Origin kind="ai">Local AI</Origin>}
               </div>
+              {t.cloudFallback && (
+                <p className="muted text-sm">
+                  Cloud AI couldn’t provide a usable reply. Planify used this
+                  device instead.
+                </p>
+              )}
               {t.comparison && <StudyNote comparison={t.comparison} />}
               {t.reply ? (
                 <p className="planify-answer">{t.reply}</p>
@@ -604,15 +615,17 @@ export function Planify() {
           }}
         >
           {pilot && !demo && data.me.cloud_coach && (
-            <label className="text-xs">
+            <label className="cloud-choice">
               <input
                 type="checkbox"
                 checked={cloud}
                 disabled={loading}
                 onChange={(event) => allowCloud(event.target.checked)}
               />{" "}
-              Send only my next message to Cloudflare AI. Leave out private
-              information.
+              <span>
+                <strong>Use Cloud AI once</strong> · Send only the next message
+                to Cloudflare. Leave out private details.
+              </span>
             </label>
           )}
           <textarea

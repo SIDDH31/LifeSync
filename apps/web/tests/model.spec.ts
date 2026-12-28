@@ -416,3 +416,30 @@ test("Plan keeps release checks distinct from writing and walking", async () => 
     expect(draft?.steps.map((s) => s.title).join(" ")).toContain(keyword);
   }
 });
+
+test("Plan preserves cloud attribution only when it actually uses the outline", async () => {
+  const text = "Organize a pottery fair in five days";
+  const outline = {
+    title: "Pottery fair",
+    steps: [
+      {
+        title: "Select pottery vendors",
+        criterion: "Confirm available dates.",
+        minutes: 20,
+      },
+    ],
+  };
+  expect(
+    (await planGoal(text, "2026-12-18", outline, "cloud_ai")).draft?.source,
+  ).toBe("cloud_ai");
+  expect(
+    (
+      await planGoal(
+        text + "\nSteps: hire staff, print tickets",
+        "2026-12-18",
+        outline,
+        "cloud_ai",
+      )
+    ).draft?.source,
+  ).toBe("rules");
+});

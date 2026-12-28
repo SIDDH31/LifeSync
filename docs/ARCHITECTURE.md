@@ -4,7 +4,9 @@
 
 Signed-in hosted chat can opt in to a single Cloudflare request through
 FastAPI. Only the current message and fixed instructions go to the model.
-Study comparisons remain separate. See [setup](DEPLOYMENT.md#phase-15).
+PostgreSQL reserves both user and shared daily quota in a short transaction.
+No quota transaction spans inference. Planify validates generated steps and
+checks time budgets in the browser. Study comparisons remain separate. See [setup](DEPLOYMENT.md#phase-15).
 
 **Hosted pilot.** A separate Render Static Site serves the landing page,
 sample demo and terms from a CDN. Its account links navigate to the web

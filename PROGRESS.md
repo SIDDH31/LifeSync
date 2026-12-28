@@ -2,7 +2,21 @@
 
 ## Phase 15 · Approved 22 December 2026 · In progress
 
-Owner approved strictly free Cloudflare Workers AI. Implemented a disabled
+**28 December checkpoint.** Verified Workers Free and configured a restricted
+token in Render under owner approval. Supabase migration 011 was applied and
+its ledger and source constraint verified. The database now enforces the two
+daily quotas across processes. Cloud draft labels persist through review and
+saving. Checks passed for 35 frontend tests, two hosted browser cases with
+a simulated provider, six targeted backend checks and nine release tests.
+The first broader API run stalled and was interrupted. A diagnostic run
+with short timeouts reported four failures and three errors. UTC catalog
+scans were one bottleneck. Migration 012 passed all 29 database tests and
+the hosted checks for UTC, Asia/Kolkata and invalid input. Both migrations
+are registered in the live ledger. The first Docker rehearsal timed out
+before a retry passed with the previous migration image. Check a fresh
+build against the updated migration count and verify live inference.
+
+**Earlier checkpoint.** Owner approved strictly free Cloudflare Workers AI. Implemented a disabled
 connector for signed-in Ask and Plan with single-message opt-in, input
 limits, source labels and fallback. No provider credentials or live rollout.
 Seven cloud adapter and Study tests passed with no live inference. Python lint,
@@ -12,9 +26,7 @@ isolation and reset. Paused at the owner's 1% weekly limit. No live deployment.
 On 23 December, all five offline cloud adapter tests and test-file lint passed.
 New coverage verifies the shared process cap, UTC reset, cloud response label
 and rejection of truncated plans. No provider calls were made.
-Remaining work includes real provider
-verification, authenticated integration and UX tests, plan provenance on
-save, quota checks across restarts and evaluation before launch.
+The earlier checkpoint left live provider verification and rollout open.
 
 ## Hosted Planify and Google · 22 December 2026
 

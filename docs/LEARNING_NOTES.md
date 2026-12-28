@@ -1,10 +1,19 @@
 # Learning notes
 
+## Validating time zones in a batch
+
+PostgreSQL's timezone catalog can be expensive to enumerate once per row,
+especially on Windows. UTC is a known valid zone. Migration 012 uses a
+CASE expression so only other names go through the catalog check. Tests
+cover UTC, a regional name, an invalid name and a null input.
+
 ## Cloud inference and quota limits
 
 Cloud inference sends a request to an already trained model. It does not
 retrain the model. Counting requests before sending bounds repeated failures
-within a process. One long answer can consume more compute than several short
+across processes. A server restart clears Python variables. PostgreSQL
+retains a short-lived count per day and per account. Reserving both counts
+in a single transaction prevents partial charges when either limit fails. One long answer can consume more compute than several short
 ones, so the actual cost boundary is the provider's free plan.
 
 ## Why valid model output can still miss the goal

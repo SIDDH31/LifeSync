@@ -293,6 +293,7 @@ export async function planGoal(
   text: string,
   today: string,
   outline?: Pick<GoalDraft, "title" | "steps">,
+  origin: "local_ai" | "cloud_ai" = "local_ai",
 ): Promise<Result> {
   const { brief, daily } = readPlan(text, today);
   const items = checklist(text);
@@ -342,7 +343,11 @@ export async function planGoal(
       candidate.steps.reduce((n, s) => n + s.minutes, 0) <= brief.weekly_minutes
     )
       return {
-        draft: { ...brief, source: "local_ai", steps: candidate.steps },
+        draft: {
+          ...brief,
+          source: outline ? origin : "local_ai",
+          steps: candidate.steps,
+        },
       };
   } catch {
     // Browser model absent, interrupted or invalid. Keep the draft on this device.

@@ -3,32 +3,11 @@
 import json
 import os
 import re
-from threading import Lock
-from time import time
+from collections.abc import Callable
 
 import httpx
 
 from .coach import Outline, Reply, _ask, _schema, _system
-
-_lock = Lock()
-_counts: dict[str, int] = {}
-_day = -1
-_total = 0
-
-
-def _reserve(subject: str) -> bool:
-    """Conservative process-local guard. The provider free plan is the cost boundary."""
-    global _day, _total
-    with _lock:
-        day = int(time() // 86400)
-        if day != _day:
-            _counts.clear()
-            _day, _total = day, 0
-        if _total >= 100 or _counts.get(subject, 0) >= 10:
-            return False
-        _total += 1
-        _counts[subject] = _counts.get(subject, 0) + 1
-        return True
 
 
 def configured() -> bool:
@@ -39,16 +18,17 @@ def configured() -> bool:
     )
 
 
-def generate(subject: str, message: str, *, planning: bool, consent: bool) -> Reply:
+def generate(
+    message: str, *, planning: bool, consent: bool, reserve: Callable[[], bool]
+) -> Reply:
     """Only the current, explicitly approved text may leave LifeSync."""
     unavailable = Reply(source="unavailable")
     if (
         not consent
-        or not subject
         or not message.strip()
         or len(message) > 2000
         or not configured()
-        or not _reserve(subject)
+        or not reserve()
     ):
         return unavailable
     instructions = _ask

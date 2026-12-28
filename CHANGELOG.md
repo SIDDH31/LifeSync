@@ -1,8 +1,13 @@
 # LifeSync changelog
 
-## Phase 15 · Unreleased
+## Phase 15 · Optional cloud chat
 
-- Tested shared cloud limits, daily reset and plan response handling offline.
+- Avoid enumerating every PostgreSQL time zone for UTC records. The
+  rehearsal now verifies the migration count against the release files.
+
+- Moved quota checks to PostgreSQL and preserved cloud draft attribution
+  through review, editing, saving and reloading. Added a fallback notice
+  and tests for account isolation and per-message consent.
 - Added an optional Cloudflare Workers AI path for the hosted coach. It
   requires server configuration and fresh user consent per message.
 

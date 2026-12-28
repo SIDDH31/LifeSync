@@ -44,6 +44,14 @@ class Integration(unittest.TestCase):
         self.db.execute("SET LOCAL TIME ZONE 'UTC'")
         self.as_user(ALICE)
 
+    def test_time_zone_validation(self):
+        for name, expected in (("UTC", True), ("Asia/Kolkata", True),
+                               ("UTC-invalid", False), (None, False)):
+            with self.subTest(name=name):
+                self.assertEqual(self.db.execute(
+                    "SELECT valid_zone(%s::text)", (name,)
+                ).fetchone()[0], expected)
+
     def as_user(self, user, role="ls_api"):
         self.db.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
         self.db.execute("SELECT set_config('lifesync.subject',%s,true)", (str(user),))

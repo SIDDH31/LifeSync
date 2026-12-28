@@ -20,10 +20,7 @@ class CloudTests(unittest.TestCase):
                 LIFESYNC_CLOUD_FREE_CONFIRMED="1",
             )
         )
-        self.enterContext(patch.object(cloud, "_counts", {}))
-        self.enterContext(patch.object(cloud, "_total", 0))
-        self.enterContext(patch.object(cloud, "_day", -1))
-        self.clock = self.enterContext(patch.object(cloud, "time", return_value=86399))
+        self.allowed = True
         self.post = self.enterContext(patch.object(httpx.Client, "post"))
         self.post.return_value.json.return_value = {
             "choices": [
@@ -36,7 +33,10 @@ class CloudTests(unittest.TestCase):
 
     def ask(self, consent=True, planning=False):
         return cloud.generate(
-            "fixture-owner", "Prepare a talk", planning=planning, consent=consent
+            "Prepare a talk",
+            planning=planning,
+            consent=consent,
+            reserve=lambda: self.allowed,
         )
 
     def test_private_by_default(self):
@@ -46,25 +46,15 @@ class CloudTests(unittest.TestCase):
         self.post.assert_not_called()
 
     def test_answer_and_limit(self):
-        for _ in range(10):
-            self.assertEqual(self.ask().source, "cloud_ai")
-        self.assertNotIn("fixture-owner", str(self.post.call_args.kwargs["json"]))
+        self.assertEqual(self.ask().source, "cloud_ai")
+        self.allowed = False
         self.assertEqual(self.ask().source, "unavailable")
-        self.assertEqual(self.post.call_count, 10)
+        self.assertEqual(self.post.call_count, 1)
 
     def test_bad_plan_and_timeout(self):
         self.assertEqual(self.ask(planning=True).source, "unavailable")
         self.post.side_effect = httpx.ReadTimeout("timeout")
         self.assertEqual(self.ask().source, "unavailable")
-
-    def test_shared_cap_and_utc_reset(self):
-        for i in range(100):
-            self.assertTrue(cloud._reserve(f"owner-{i // 10}"))
-        self.assertEqual(self.ask().source, "unavailable")
-        self.post.assert_not_called()
-        self.clock.return_value = 86400
-        self.assertTrue(cloud._reserve("owner-0"))
-        self.assertEqual(self.ask().source, "cloud_ai")
 
     def test_plan_label_and_truncation(self):
         choice = self.post.return_value.json.return_value["choices"][0]

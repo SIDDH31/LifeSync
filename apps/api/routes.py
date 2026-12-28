@@ -144,12 +144,13 @@ def require_coach_session(identity: Identity) -> UUID:
 )
 def chat(
     data: coach.Chat,
+    identity: Identity,
     subject: Annotated[UUID, Depends(require_coach_session, scope="function")],
 ) -> coach.Reply:
     if data.cloud_consent:
         result = cloud_coach.generate(
-            str(subject),
             data.message,
+            reserve=lambda: identity.reserve_cloud(subject),
             planning=data.mode == "plan",
             consent=data.cloud_consent,
         )
