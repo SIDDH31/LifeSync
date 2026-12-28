@@ -9,7 +9,11 @@ and feedback. Verified the original GitHub handoff from both entry points.
 Both builds, frontend type checking, frontend and Python lint, 39 standard
 web tests, four hosted-build tests with simulated services, two PostgreSQL
 commitment tests and nine release tests passed. Local Docker was offline.
-Check both deployed sites and the custom 404 after rollout.
+Both sites served 589b3eb. Live checks passed for both demo
+entry paths, Ask reset, mobile controls, drawer resize and branded HTTP
+404 responses. At 840px the workspace measured 650px, up from 190px.
+The signed-out app showed login first. Both GitHub buttons again reached
+the provider handoff. No external account authorization was completed.
 
 **28 December · Live cloud review.** Both signed-in modes used Cloud AI
 in the initial test. Ask invented bibliographic details and Plan produced
