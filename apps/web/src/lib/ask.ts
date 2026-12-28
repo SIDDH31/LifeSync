@@ -6,6 +6,7 @@ import {
   type Data,
   type GoalDraft,
 } from "./model";
+import { readingPlan } from "./reading";
 import { guide } from "./goal-plan";
 import { readPlan } from "./chat-plan";
 import { localAnswer } from "./local-coach";
@@ -16,6 +17,7 @@ export async function ask(
   data: Data,
   draft?: GoalDraft,
   context?: string,
+  previousQuestion?: string,
 ) {
   const rules = (answer: string) => ({ source: "rules" as const, answer });
   const q = question.toLowerCase();
@@ -32,6 +34,19 @@ export async function ask(
   const when = (at: string) =>
     pretty(isoDay(zone, new Date(at))) + " at " + clock(at, zone);
   const first = draft?.steps[0];
+  // A short follow-up can refine a reading estimate on this device only.
+  const reading =
+    readingPlan(question, data.today) ??
+    (previousQuestion &&
+    /^(?:i have |there are |about |around )?\d+ pages?\b/i.test(question)
+      ? readingPlan(previousQuestion + "\n" + question, data.today)
+      : undefined);
+  if (reading) {
+    const answer = await localAnswer(question, context).catch(() => undefined);
+    return answer
+      ? { source: "local_ai" as const, answer }
+      : rules(reading.answer);
+  }
   // A question about starting a named goal is not a request to pick a saved task.
   if (
     /\b(how|help|tips|advice)\b/.test(q) &&

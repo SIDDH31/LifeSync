@@ -1,5 +1,17 @@
 # Learning notes
 
+## When a chat request succeeds but the answer fails
+
+A successful HTTP request only tells us that LifeSync handled it. A model
+can run out of output tokens before it finishes. A complete response can
+also wrap a valid plan in a Markdown code block. Check the finish signal,
+remove only a single enclosing fence, then validate every field. Avoid
+logging exception text because it can include model output or account URLs.
+
+Reading pace is arithmetic. With 121 pages left and 6 reading days, round
+121 / 6 up to 21 pages per day. Compare that target with actual progress
+in a timed session. No page count or speed can be inferred from a title.
+
 ## Validating time zones in a batch
 
 PostgreSQL's timezone catalog can be expensive to enumerate once per row,

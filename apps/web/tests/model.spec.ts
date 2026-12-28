@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ask } from "../src/lib/ask";
 import { readPlan, itinerary } from "../src/lib/chat-plan";
 
 test("Planify understands written durations without rewriting a goal title", () => {
@@ -442,4 +443,45 @@ test("Plan preserves cloud attribution only when it actually uses the outline", 
       )
     ).draft?.source,
   ).toBe("rules");
+});
+
+test("Planify gives a reading schedule without a model and respects time limits", async () => {
+  const data = await loadData(createDemo());
+  const q = "help me plan reading the ai engineering book b example";
+  const reply = await ask(q, data);
+  expect(reply.source).toBe("rules");
+  expect(reply.answer).toContain("AI Engineering");
+  expect(reply.answer).toContain("chatbot");
+  expect(reply.answer).toContain("minutes");
+  const result = await planGoal(
+    q + "\n15 minutes daily for two weeks",
+    data.today,
+  );
+  expect(result.draft?.title).toBe("Read AI Engineering");
+  expect(result.draft?.steps.length).toBeGreaterThanOrEqual(3);
+  expect(result.draft?.steps.every((s) => s.minutes <= 15)).toBe(true);
+  const followup = await ask(
+    "120 pages left in 6 days",
+    data,
+    undefined,
+    undefined,
+    q,
+  );
+  expect(followup.answer).toContain("20 pages per day");
+  expect(
+    (await ask("Read the book Deep Work by Cal Newport", data)).answer,
+  ).toContain("Read Deep Work");
+  const timed =
+    "Read the Python book, 240 pages left in 12 days, 30 minutes daily";
+  expect((await ask(timed, data)).answer).toContain("20 pages");
+  const tiny = await planGoal(
+    "Finish my textbook in 10 minutes total",
+    data.today,
+  );
+  expect(
+    tiny.draft?.steps.reduce((n, s) => n + s.minutes, 0),
+  ).toBeLessThanOrEqual(10);
+  for (const other of ["Book a flight", "Read my email", "Write a book"]) {
+    expect((await ask(other, data)).answer).not.toContain("pages");
+  }
 });

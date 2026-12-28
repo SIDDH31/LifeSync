@@ -2,6 +2,16 @@
 
 ## Phase 15 · Approved 22 December 2026 · In progress
 
+**28 December · Planify reading fix.** Reproduced the unsupported reading
+answer and added shared reading guidance for Ask and Plan, including
+page-count follow-ups on the device. Increased generation headroom, kept
+strict validation and added privacy-safe failure categories. Passed 10
+adapter and study checks, four PostgreSQL-backed API checks, Python lint,
+the standard web build, 36 frontend tests, type checking and frontend lint.
+The hosted build and two simulated-provider browser cases passed at
+390 and 1440 pixels. The original fallback cause cannot be reconstructed
+from request status.
+
 **28 December checkpoint.** Verified Workers Free and configured a restricted
 token in Render under owner approval. Supabase migration 011 was applied and
 its ledger and source constraint verified. The database now enforces the two

@@ -75,3 +75,43 @@ class CloudTests(unittest.TestCase):
         self.assertEqual(reply.outline.steps[0].minutes, 15)
         choice["finish_reason"] = "length"
         self.assertEqual(self.ask(planning=True).source, "unavailable")
+
+    def test_fenced_plan_still_requires_valid_schema(self):
+        choice = self.post.return_value.json.return_value["choices"][0]
+        plan = {
+            "title": "Read a book",
+            "steps": [
+                {
+                    "title": "Read a section",
+                    "criterion": "Explain the idea.",
+                    "minutes": 20,
+                }
+            ],
+        }
+        choice["message"]["content"] = "```json\n" + json.dumps(plan) + "\n```"
+        self.assertEqual(self.ask(planning=True).source, "cloud_ai")
+        choice["message"]["content"] = choice["message"]["content"].replace("20", "999")
+        self.assertEqual(self.ask(planning=True).source, "unavailable")
+
+    def test_safe_failure_reasons_and_no_retries(self):
+        self.allowed = False
+        self.assertEqual(self.ask().cloud_failure, "limit")
+        self.allowed = True
+        choice = self.post.return_value.json.return_value["choices"][0]
+        choice["finish_reason"] = "length"
+        choice["message"]["content"] = "private test output"
+        with self.assertLogs("lifesync", level="WARNING") as log:
+            self.assertEqual(self.ask().cloud_failure, "truncated")
+            choice["finish_reason"] = "stop"
+            choice["message"]["content"] = "private test output" * 200
+            self.assertEqual(self.ask().cloud_failure, "invalid")
+            self.post.side_effect = httpx.ReadTimeout("sensitive debug detail")
+            self.assertEqual(self.ask().cloud_failure, "timeout")
+        self.assertEqual(self.post.call_count, 3)
+        for secret in (
+            "private test output",
+            "Prepare a talk",
+            "sensitive debug detail",
+            "fixture",
+        ):
+            self.assertNotIn(secret, str(log.output))

@@ -31,7 +31,15 @@ import { Modal } from "./ui/dialog";
 import { PlanningNotice } from "./terms";
 import { Button } from "./ui/button";
 
+const cloudErrors = {
+  limit: "Cloud AI reached a usage limit. Try again later.",
+  timeout: "Cloud AI took too long to respond.",
+  truncated: "Cloud AI stopped before finishing the reply.",
+  invalid: "Cloud AI returned an unreadable or invalid reply.",
+  provider: "Cloud AI is temporarily unavailable.",
+};
 type Answer = {
+  cloud_failure?: keyof typeof cloudErrors | null;
   comparison?: Comparison | null;
   source: "cloud_ai" | "local_ai" | "unavailable";
   outline?: Pick<GoalDraft, "title" | "steps">;
@@ -46,7 +54,7 @@ type Turn = {
   draft?: GoalDraft;
   reply?: string;
   source?: "cloud_ai" | "local_ai" | "rules" | "unavailable";
-  cloudFallback?: boolean;
+  cloudFallback?: string;
   saved?: boolean;
   times?: string[];
 };
@@ -392,7 +400,13 @@ export function Planify() {
     if (mode === "ask") {
       const answer = result.answer
         ? result
-        : await ask(question, data, draft, reference(turns));
+        : await ask(
+            question,
+            data,
+            draft,
+            reference(turns),
+            turns.at(-1)?.question,
+          );
       if (id !== requestId.current) return;
       reply = { ...turn, source: answer.source, reply: answer.answer };
     } else {
@@ -421,7 +435,14 @@ export function Planify() {
       ...turns,
       {
         ...reply,
-        cloudFallback: share && reply.source !== "cloud_ai",
+        cloudFallback:
+          share && reply.source !== "cloud_ai"
+            ? result.cloud_failure
+              ? cloudErrors[result.cloud_failure]
+              : result.outline
+                ? "The cloud draft didn’t match your request or limits."
+                : "Cloud AI couldn’t provide a usable reply."
+            : undefined,
         comparison: result.comparison,
       },
     ]);
@@ -571,8 +592,7 @@ export function Planify() {
               </div>
               {t.cloudFallback && (
                 <p className="muted text-sm">
-                  Cloud AI couldn’t provide a usable reply. Planify used this
-                  device instead.
+                  {t.cloudFallback} Planify used this device instead.
                 </p>
               )}
               {t.comparison && <StudyNote comparison={t.comparison} />}

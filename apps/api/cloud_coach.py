@@ -1,13 +1,14 @@
 """Opt-in Workers AI transport. No account records, history or study attachments."""
 
 import json
+import logging
 import os
 import re
 from collections.abc import Callable
 
 import httpx
 
-from .coach import Outline, Reply, _ask, _schema, _system
+from .coach import CloudFailure, Outline, Reply, _ask, _schema, _system
 
 
 def configured() -> bool:
@@ -18,19 +19,31 @@ def configured() -> bool:
     )
 
 
+def _failed(reason: CloudFailure) -> Reply:
+    # Provider exceptions can contain the account URL, prompts or generated text.
+    logging.getLogger("lifesync").warning(
+        json.dumps({"event": "cloud_coach_fallback", "reason": reason})
+    )
+    return Reply(source="unavailable", cloud_failure=reason)
+
+
+def _outline(content: str) -> Outline:
+    # Allow one Markdown wrapper, never extract snippets from surrounding prose.
+    fence = re.fullmatch(
+        r"```(?:json)?\s*\n(.*?)\n\s*```", content.strip(), re.I | re.S
+    )
+    return Outline.model_validate_json(fence[1] if fence else content)
+
+
 def generate(
     message: str, *, planning: bool, consent: bool, reserve: Callable[[], bool]
 ) -> Reply:
     """Only the current, explicitly approved text may leave LifeSync."""
     unavailable = Reply(source="unavailable")
-    if (
-        not consent
-        or not message.strip()
-        or len(message) > 2000
-        or not configured()
-        or not reserve()
-    ):
+    if not consent or not message.strip() or len(message) > 2000 or not configured():
         return unavailable
+    if not reserve():
+        return _failed("limit")
     instructions = _ask
     if planning:
         instructions = (
@@ -53,22 +66,30 @@ def generate(
                         {"role": "system", "content": instructions},
                         {"role": "user", "content": message},
                     ],
-                    "max_tokens": 1400 if planning else 750,
+                    # Allow room for reasoning as well as the visible answer.
+                    "max_tokens": 2048,
                     "reasoning_effort": "low",
                 },
             )
             response.raise_for_status()
             choice = response.json()["choices"][0]
+            if choice.get("finish_reason") == "length":
+                return _failed("truncated")
             if choice.get("finish_reason") != "stop":
-                return unavailable
+                return _failed("invalid")
             content = choice["message"]["content"]
+            if not isinstance(content, str) or not content.strip():
+                return _failed("invalid")
             if planning:
-                return Reply(
-                    source="cloud_ai", outline=Outline.model_validate_json(content)
-                )
+                return Reply(source="cloud_ai", outline=_outline(content))
             return Reply(source="cloud_ai", answer=content)
+    except httpx.TimeoutException:
+        return _failed("timeout")
+    except httpx.HTTPStatusError as exc:
+        return _failed("limit" if exc.response.status_code == 429 else "provider")
+    except httpx.HTTPError:
+        return _failed("provider")
     except (
-        httpx.HTTPError,
         ValueError,
         TypeError,
         KeyError,
@@ -76,4 +97,4 @@ def generate(
         AttributeError,
         RecursionError,
     ):
-        return unavailable
+        return _failed("invalid")

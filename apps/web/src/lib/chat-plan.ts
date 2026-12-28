@@ -98,6 +98,7 @@ export function readPlan(message: string, today: string) {
     brief,
     daily: daily ? mins : undefined,
     assumed: !time || !when,
+    hasDeadline: Boolean(when),
   };
 }
 

@@ -2,6 +2,12 @@
 
 ## Phase 15 · Optional cloud chat
 
+- Improved Planify responses to reading requests and short page-count
+  follow-ups. Ask and Plan share a device fallback with time limits,
+  suggested practice and estimated pace when enough details are supplied.
+- Recognize complete Markdown-wrapped plans, allow more generation room
+  and distinguish cloud failure reasons without storing message content.
+
 - Avoid enumerating every PostgreSQL time zone for UTC records. The
   rehearsal now verifies the migration count against the release files.
 

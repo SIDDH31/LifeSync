@@ -7,6 +7,11 @@ message goes to Workers AI. Previous chat, raw study history, identity and
 workspace records stay out of provider requests. Keep paid plans disabled.
 Prior local-only guidance applies whenever this option is off.
 
+Use at most one provider call per approved message with a 2,048-token
+generation budget. Keep strict output limits and reject unfinished replies.
+Log only a coarse failure category for fallback diagnostics. A reading
+routine can be generated on the device without another provider call.
+
 On 28 December the owner approved a limited Workers AI token, private
 backend configuration and fictional test prompts. Use the existing
 PostgreSQL throttle table for cross-process daily limits. Migration 011

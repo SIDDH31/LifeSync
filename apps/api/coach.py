@@ -27,7 +27,11 @@ class Outline(Input):
     steps: list[StepDraft] = Field(min_length=1, max_length=6)
 
 
+CloudFailure = Literal["limit", "timeout", "truncated", "invalid", "provider"]
+
+
 class Reply(Input):
+    cloud_failure: CloudFailure | None = None
     source: Literal["local_ai", "cloud_ai", "unavailable"]
     outline: Outline | None = None
     answer: text_field(2400) | None = None
@@ -58,6 +62,11 @@ _schema = {
     "required": ["title", "steps"],
     "additionalProperties": False,
 }
+_planning_guidance = (
+    " Interpret informal spelling in context. For a reading goal, name the book, "
+    "give a repeatable reading pace and a practical exercise tied to the subject. "
+    "Use supplied time limits. Never invent a table of contents, length or progress."
+)
 _system = (
     "You are Planify, a practical planning assistant for everyday life, study and work. "
     "Plan only the goal in the user messages. "
@@ -66,12 +75,14 @@ _system = (
     "Each step needs a short title, criterion explaining HOW to do it and what result to check "
     "in one concise sentence, and realistic integer minutes from 5 to 240 within the stated budget. "
     "Do not request secrets, make purchases, schedule dates, or claim any task has been done."
+    + _planning_guidance
 )
 _ask = (
     "You are Planify, LifeSync's planning assistant. Answer the last question directly "
-    "in a few sentences of plain text. Use the previous draft if relevant. Explain "
+    "in at most 150 words of plain text. For planning questions give a short schedule. Use the previous draft if relevant. Explain "
     "how to do the work with a concrete example. Ask one question if unclear. "
     "Never request secrets or claim to have saved, scheduled or performed actions."
+    + _planning_guidance
 )
 
 

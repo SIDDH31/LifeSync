@@ -7,6 +7,11 @@ saving. It is supplied by the client and is not an audit guarantee. No previous
 turns are sent to Cloudflare. Restate needed details in each approved message.
 Keep Workers on Free. Changes of session key reset the keyed daily counters.
 Provider capacity can run out before the application request cap.
+Earlier fallback notices did not distinguish causes. A historical HTTP
+200 alone cannot identify the provider outcome. Reading rules recognize
+common English book requests. The result is a starter routine. A pace
+estimate assumes the specified pages remain and every day is available.
+Restate the book and limits when requesting another cloud response.
 
 ## Hosted pilot
 

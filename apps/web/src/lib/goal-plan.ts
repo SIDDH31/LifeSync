@@ -1,6 +1,7 @@
 import type { GoalBrief, GoalDraft } from "./model";
 import { localDraft } from "./local-coach";
 import { ruleDraft } from "./goals";
+import { readingPlan } from "./reading";
 import { readPlan } from "./chat-plan";
 
 type Steps = GoalDraft["steps"];
@@ -352,7 +353,9 @@ export async function planGoal(
   } catch {
     // Browser model absent, interrupted or invalid. Keep the draft on this device.
   }
-  let steps = guide(brief, topic);
+  const reading = readingPlan(text, today);
+  if (reading) brief.title = reading.title;
+  let steps = reading?.steps ?? guide(brief, topic);
   const focus = Array.from(text.matchAll(/\bfocus on ([^.!?\n,]+)/gi))
     .at(-1)?.[1]
     ?.trim();

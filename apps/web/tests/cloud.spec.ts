@@ -7,6 +7,9 @@ if (process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1") {
     test(
       "one-message consent and reviewed cloud plan at " + width,
       async ({ page }) => {
+        await page.addInitScript(() =>
+          Object.defineProperty(window, "LanguageModel", { value: undefined }),
+        );
         await page.setViewportSize({ width, height: 850 });
         const demo = createDemo();
         const sent: unknown[] = [];
@@ -45,7 +48,13 @@ if (process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1") {
                     },
                   };
             return route.fulfill({
-              json: sent.length > 2 ? { source: "unavailable" } : answer,
+              json:
+                sent.length > 2
+                  ? {
+                      source: "unavailable",
+                      cloud_failure: sent.length === 4 ? "truncated" : null,
+                    }
+                  : answer,
             });
           }
           if (path === "/goals") {
@@ -110,6 +119,19 @@ if (process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1") {
         await submit("How can I protect my breaks?");
         await expect(page.getByText(/Cloud AI couldn’t provide/)).toBeVisible();
         await expect(page.getByText(/your 5-minute break/)).toBeVisible();
+        await consent.check();
+        await submit("how to plan reading the ai engineering book b publisher");
+        await expect(
+          page.getByText(/Cloud AI stopped before finishing/),
+        ).toBeVisible();
+        await expect(page.locator(".planify-answer").last()).toContainText(
+          "Read AI Engineering",
+        );
+        await expect(page.locator(".planify-answer").last()).toContainText(
+          "chatbot",
+        );
+        await expect(consent).not.toBeChecked();
+        expect(sent).toHaveLength(4);
         await expect(page.locator("body")).toHaveJSProperty(
           "scrollWidth",
           width,
