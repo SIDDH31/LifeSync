@@ -524,18 +524,6 @@ legend {
   padding: 12px;
   margin-bottom: 15px;
 }
-.notice {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--text);
-  color: var(--paper);
-  box-shadow: var(--shadow);
-  padding: 11px 18px;
-  border-radius: 10px;
-  z-index: 4;
-}
 .scale {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -666,7 +654,7 @@ th {
     flex-wrap: wrap;
   }
 }
-@media (max-width: 960px) {
+@media (width < 768px) {
   .rail,
   .collapse-btn {
     display: none;

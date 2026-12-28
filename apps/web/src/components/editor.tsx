@@ -17,17 +17,20 @@ export function Editor({
     zone = data.prefs.zone;
   const task = d.type === "task" ? d.task : null;
   const release = d.type === "delete" && d.path.startsWith("/plans/");
-  const title = release
-    ? "Release block?"
-    : d.type === "delete"
-      ? "Delete record?"
-      : d.type === "window"
-        ? "Add time window"
-        : d.type === "habit"
-          ? "Add habit"
-          : task
-            ? "Edit task"
-            : "Add task";
+  const uncommit = d.type === "delete" && d.path.startsWith("/commitments/");
+  const title = uncommit
+    ? "Remove commitment?"
+    : release
+      ? "Release block?"
+      : d.type === "delete"
+        ? "Delete record?"
+        : d.type === "window"
+          ? "Add time window"
+          : d.type === "habit"
+            ? "Add habit"
+            : task
+              ? "Edit task"
+              : "Add task";
   return (
     <Modal title={title} close={close}>
       <form
@@ -84,7 +87,9 @@ export function Editor({
             d.type === "delete"
               ? release
                 ? "Block released"
-                : "Record removed"
+                : uncommit
+                  ? "Commitment removed"
+                  : "Record removed"
               : task
                 ? "Task updated"
                 : "Saved",
@@ -185,7 +190,13 @@ export function Editor({
           </>
         )}
         {d.type === "delete" &&
-          (release ? (
+          (uncommit ? (
+            <p>
+              Remove “{d.name}” from today’s commitments? Your task and deadline
+              stay. This also removes the linked commitment history and
+              predictions.
+            </p>
+          ) : release ? (
             <p>
               Free the time reserved for “{d.name}”? The task and its
               commitments stay unchanged.
@@ -209,7 +220,9 @@ export function Editor({
               : d.type === "delete"
                 ? release
                   ? "Release block"
-                  : "Delete"
+                  : uncommit
+                    ? "Remove commitment"
+                    : "Delete"
                 : task
                   ? "Save changes"
                   : title}

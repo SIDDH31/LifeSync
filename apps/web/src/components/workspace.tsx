@@ -81,15 +81,23 @@ const shortName: Partial<Record<Screen, string>> = {
   reports: "Reports",
 };
 
+function workspaceError(error: unknown) {
+  return error instanceof ApiError && error.status === 401
+    ? (401 as const)
+    : errorText(error);
+}
+
 export function Workspace({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const demo = path.startsWith("/demo/");
+  const [first, second] = path.split("/").filter(Boolean);
+  const demo = first === "demo";
+  const screen = demo
+    ? !second || second === "today"
+      ? "dashboard"
+      : second
+    : first;
   return (
-    <Provider
-      key={String(demo)}
-      demo={demo}
-      screen={path.split("/").filter(Boolean).at(-1) as Screen}
-    >
+    <Provider key={String(demo)} demo={demo} screen={screen as Screen}>
       {children}
     </Provider>
   );
@@ -105,7 +113,7 @@ function Provider({
 }) {
   const router = useRouter();
   const [current, set] = useState<{ data: Data; api: Transport }>();
-  const [failure, fail] = useState("");
+  const [failure, fail] = useState<string | 401>("");
   const [busy, wait] = useState(false);
   const [error, warn] = useState("");
   const [notice, tell] = useState("");
@@ -125,7 +133,7 @@ function Provider({
         fail("");
       }
     } catch (e) {
-      if (generation.current === id) fail(errorText(e));
+      if (generation.current === id) fail(workspaceError(e));
     }
   }, []);
   useEffect(() => {
@@ -136,7 +144,7 @@ function Provider({
         : createApi();
       if (live) await refresh(api);
     }
-    start().catch((e) => fail(errorText(e)));
+    start().catch((e) => fail(workspaceError(e)));
     return () => {
       live = false;
     };
@@ -147,6 +155,16 @@ function Provider({
       return () => clearTimeout(timer);
     }
   }, [notice]);
+  useEffect(() => {
+    if (!menu) return;
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const dismiss = () => {
+      if (desktop.matches) toggle(false);
+    };
+    desktop.addEventListener("change", dismiss);
+    dismiss();
+    return () => desktop.removeEventListener("change", dismiss);
+  }, [menu]);
   const running = current?.data.sessions.find(active);
   useEffect(() => {
     if (!current || busy || dialog) return;
@@ -217,9 +235,20 @@ function Provider({
       <main className="center-page">
         <div className="stack sheet">
           <Brand />
-          <p role="alert">{failure}</p>
-          <Button onClick={() => location.reload()}>Retry</Button>
-          <Link href={accountPath("/login/")}>Log in</Link>
+          {failure === 401 ? (
+            <>
+              <h1>Sign in to access your workspace</h1>
+              <Button asChild>
+                <Link href={accountPath("/login/")}>Log in</Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <p role="alert">{failure}</p>
+              <Button onClick={() => location.reload()}>Retry</Button>
+              <Link href={accountPath("/login/")}>Log in</Link>
+            </>
+          )}
           <Link href="/demo/recommendations/">Explore sample data</Link>
         </div>
       </main>
@@ -247,7 +276,7 @@ function Provider({
       return true;
     } catch (e) {
       if (e instanceof ApiError && [401, 403].includes(e.status))
-        fail(errorText(e));
+        fail(workspaceError(e));
       else warn(errorText(e));
       return false;
     } finally {
@@ -345,7 +374,7 @@ function Provider({
             } catch (e) {
               toggle(false);
               if (e instanceof ApiError && [401, 403].includes(e.status))
-                fail(errorText(e));
+                fail(workspaceError(e));
               else warn(errorText(e));
             }
           }}
@@ -459,7 +488,8 @@ function Provider({
               )}
               {demo ? (
                 <Link className="demo-label" href="/">
-                  Demo · Sample data
+                  <span>Demo · Sample data</span>
+                  <small>Resets on refresh</small>
                 </Link>
               ) : (
                 <span className="muted">{data.prefs.zone}</span>

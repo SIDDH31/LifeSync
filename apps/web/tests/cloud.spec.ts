@@ -3,6 +3,29 @@ import { createDemo } from "../src/lib/demo";
 
 // Serve the real hosted build with a fictional session and intercept all API traffic.
 if (process.env.NEXT_PUBLIC_LIFESYNC_PILOT === "1") {
+  for (const path of ["/login/", "/register/"]) {
+    test("GitHub sign-in starts from " + path, async ({ page }) => {
+      await page.route("**/api/v1/**", async (route) => {
+        const req = route.request();
+        const url = new URL(req.url()).pathname;
+        if (url.endsWith("/auth/csrf"))
+          return route.fulfill({
+            json: { authenticated: false, csrf_token: "fixture" },
+          });
+        if (url.endsWith("/auth/providers"))
+          return route.fulfill({ json: ["google", "github"] });
+        if (url.endsWith("/auth/github") && req.method() === "POST")
+          return route.fulfill({ json: { url: "/provider-test/" } });
+        return route.abort();
+      });
+      await page.route("**/provider-test/", (route) =>
+        route.fulfill({ body: "Provider reached" }),
+      );
+      await page.goto(path);
+      await page.getByRole("button", { name: "Continue with GitHub" }).click();
+      await expect(page).toHaveURL(/provider-test/);
+    });
+  }
   for (const width of [390, 1440]) {
     test(
       "one-message consent and reviewed cloud plan at " + width,

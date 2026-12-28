@@ -1,5 +1,13 @@
 # Known issues
 
+## Phase 15 · Workspace QA
+
+The reported inactive GitHub button did not reproduce on the hosted login
+or registration page. Both POSTs returned 200 and navigated toward Supabase
+with GitHub selected. The check stopped at that handoff. A complete GitHub
+authorization and cross-browser native select appearance remain unverified.
+A due date alone intentionally does not count as a commitment.
+
 ## Phase 15 · Cloud limits
 
 The live reading test exposed invented attribution and chapter counts.

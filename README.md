@@ -6,7 +6,7 @@
 offers **Use Cloud AI once** when [configured](docs/DEPLOYMENT.md#phase-15).
 Only the next message is shared with Cloudflare. Include the goal, time
 budget and constraints in that message. Keep sensitive details out.
-The public demo stays on your device.
+The [Today demo](https://lifesync-web-kheg.onrender.com/demo/) stays on your device and resets on refresh.
 
 **Hosted pilot** · [Sign in with Google or GitHub](https://lifesync-planner.onrender.com/login/)
 or explore the sample demo without an account. The first sign-in creates a

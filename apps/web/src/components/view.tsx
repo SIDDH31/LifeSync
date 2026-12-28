@@ -245,7 +245,7 @@ export function View() {
                 label: "Commitments",
                 progress: day.live ? day.live_completed / day.live : undefined,
                 value: day.live ? day.live_completed + " / " + day.live : "—",
-                hint: "Completed today",
+                hint: "Only tasks you commit to today count.",
               },
               {
                 icon: <Timer />,

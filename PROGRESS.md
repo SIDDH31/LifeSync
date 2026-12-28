@@ -2,6 +2,15 @@
 
 ## Phase 15 · Approved 22 December 2026 · In progress
 
+**28 December · Hosted workspace QA.** Reproduced the collapsed tablet
+grid and missing demo entry on the hosted release. Fixed layout, drawer,
+demo routes, signed-out recovery, task commitment controls, chat reset
+and feedback. Verified the original GitHub handoff from both entry points.
+Both builds, frontend type checking, frontend and Python lint, 39 standard
+web tests, four hosted-build tests with simulated services, two PostgreSQL
+commitment tests and nine release tests passed. Local Docker was offline.
+Check both deployed sites and the custom 404 after rollout.
+
 **28 December · Live cloud review.** Both signed-in modes used Cloud AI
 in the initial test. Ask invented bibliographic details and Plan produced
 generic exercises. Added a scoped reference, structured Ask output and

@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Check,
   CalendarPlus,
+  CalendarMinus,
   CalendarCheck,
   Play,
   Pencil,
@@ -91,12 +92,30 @@ export function TaskList({ short = false }: { short?: boolean }) {
               {promise && (
                 <span className="chip">
                   <CalendarCheck />
-                  Today
+                  Committed
                 </span>
               )}
             </div>
           </div>
           <div className="actions">
+            {!short && promise && t.state === "open" && (
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Remove commitment"
+                aria-label={"Remove commitment · " + t.title}
+                disabled={busy}
+                onClick={() =>
+                  open({
+                    type: "delete",
+                    path: "/commitments/" + promise.id,
+                    name: t.title,
+                  })
+                }
+              >
+                <CalendarMinus />
+              </Button>
+            )}
             {!short && !promise && t.state === "open" && (
               <Button
                 variant="ghost"
@@ -118,8 +137,19 @@ export function TaskList({ short = false }: { short?: boolean }) {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={"Start focus · " + t.title}
-                title="Start focus"
+                aria-label={
+                  data.sessions.some(active)
+                    ? "Open focus timer"
+                    : "Start focus · " +
+                      t.title +
+                      " · " +
+                      duration(t.block_minutes || 25)
+                }
+                title={
+                  data.sessions.some(active)
+                    ? "Open focus timer"
+                    : "Start " + duration(t.block_minutes || 25) + " focus"
+                }
                 disabled={busy}
                 onClick={async () => {
                   if (

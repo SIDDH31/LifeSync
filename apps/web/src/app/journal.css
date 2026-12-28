@@ -235,8 +235,35 @@ main:has(> article) h1 {
 .modal select,
 .panel textarea {
   border-color: var(--border-strong);
-  background: var(--surface-raised);
+  background-color: var(--surface-raised);
   border-radius: var(--r-sm);
+}
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 18px center, right 12px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]) {
+    appearance: auto;
+    background-image: none;
+  }
+}
+.toolbar .demo-label {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  line-height: 1.35;
+  border-radius: 10px;
+}
+.toolbar .demo-label small {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
 }
 input::placeholder,
 textarea::placeholder {
@@ -498,11 +525,9 @@ textarea::placeholder {
   animation: fade var(--d-fast);
 }
 .notice {
-  position: fixed;
-  z-index: 9;
-  bottom: 24px;
-  right: 24px;
-  padding: 14px 20px;
+  margin: 0 0 12px;
+  width: fit-content;
+  padding: 10px 16px;
   background: var(--text);
   color: var(--bg);
   border-radius: 12px;
@@ -587,7 +612,7 @@ textarea::placeholder {
     border-left: none;
   }
 }
-@media (max-width: 767px) {
+@media (width < 768px) {
   .workspace,
   .workspace.compact {
     grid-template-columns: 1fr;
@@ -669,10 +694,8 @@ textarea::placeholder {
     display: none;
   }
   .workspace .quick-create {
-    position: fixed;
-    right: 18px;
-    bottom: calc(86px + env(safe-area-inset-bottom));
-    z-index: 5;
+    flex: none;
+    padding: 0;
     border-radius: 50%;
     height: 50px;
     width: 50px;
@@ -683,13 +706,6 @@ textarea::placeholder {
   .workspace .quick-create svg {
     width: 23px;
     height: 23px;
-  }
-  .notice {
-    bottom: calc(83px + env(safe-area-inset-bottom));
-    right: 50%;
-    transform: translateX(50%);
-    width: max-content;
-    animation: fade var(--d-fast);
   }
   .modal:has(.drawer) {
     top: auto;
@@ -1028,7 +1044,7 @@ textarea::placeholder {
 .step-edit textarea:focus-visible {
   outline: 2px solid var(--accent);
 }
-@media (max-width: 767px) {
+@media (width < 768px) {
   .planify-dock:focus-within {
     bottom: max(calc(66px + env(safe-area-inset-bottom)), var(--keyboard, 0px));
   }

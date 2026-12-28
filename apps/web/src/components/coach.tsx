@@ -343,7 +343,6 @@ export function Planify() {
     setText("");
     edit(false);
     wait(false);
-    choose("plan");
     input.current?.focus();
   }
   function update(patch: Partial<Turn>) {

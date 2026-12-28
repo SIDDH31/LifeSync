@@ -1,5 +1,13 @@
 # Learning notes
 
+## Testing responsive layouts
+
+A page can pass a horizontal overflow check even if almost all of it is
+empty. Hiding the sidebar left the first grid track at 190 pixels. Grid
+auto-placement put the main content in that track. Resize across the same
+breakpoint used by the drawer and assert the actual width of the content
+as well as sidebar visibility. Test navigation while the drawer is open.
+
 ## Grounding a reading plan
 
 The first live check returned a plausible but wrong author. A valid JSON

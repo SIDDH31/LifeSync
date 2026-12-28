@@ -168,6 +168,10 @@ test("private chat revises a plan before review without prefilled goals", async 
   ).toBeVisible();
   await page.getByRole("button", { name: "New chat" }).click();
   await expect(page.getByRole("log")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Ask", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
   await chat.fill("Study for my maths exam in 4 days, 1 hour per day");
   await chat.press("Enter");
   await page.getByText(/Adjust deadline and hours/).click();
@@ -797,9 +801,9 @@ if (process.env.LIFESYNC_E2E_CODE)
     await page.getByLabel("Sign out").click();
     await expect(page).toHaveURL("/");
     await page.goto("/dashboard/");
-    await expect(page.getByRole("main").getByRole("alert")).toContainText(
-      "Sign in",
-    );
+    await expect(
+      page.getByRole("heading", { name: "Sign in to access your workspace" }),
+    ).toBeVisible();
   });
 
 if (process.env.LIFESYNC_E2E_CODE)
@@ -908,4 +912,92 @@ test("keyboard quick actions, task entry and past habits stay in the demo", asyn
   await expect(
     page.locator(".habit-week").first().getByRole("img"),
   ).toHaveCount(7);
+});
+
+test("demo entry points, phone shortcuts and tablet layout survive resizing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const path of ["/demo/", "/demo/today/"]) {
+    expect((await page.goto(path))?.status()).toBe(200);
+    await expect(page.getByText("Resets on refresh")).toBeVisible();
+    await expect(page.locator("#content")).toHaveAttribute(
+      "data-screen",
+      "dashboard",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Open tasks" }),
+    ).toBeVisible();
+  }
+  await expect(
+    page.getByRole("button", { name: "Add task", exact: true }).first(),
+  ).toHaveCSS("position", /static|relative/);
+  await page.getByLabel("More · Open menu").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  for (const width of [768, 840, 960, 961]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator(".rail")).toBeVisible();
+    expect(
+      await page.locator("#content").evaluate((el) => el.clientWidth),
+    ).toBeGreaterThan(width * 0.65);
+  }
+  await page.goto("/demo/recommendations/");
+  await expect(page.getByLabel("Message Planify")).toBeVisible();
+  await page.setViewportSize({ width: 840, height: 900 });
+  await expect(page.locator(".rail")).toBeVisible();
+  expect(
+    await page.locator("#content").evaluate((el) => el.clientWidth),
+  ).toBeGreaterThan(600);
+});
+
+test("open commitments can be removed without deleting tasks", async ({
+  page,
+}) => {
+  await page.goto("/demo/tasks/");
+  const remove = page.getByLabel("Remove commitment · Read chapter 4");
+  await expect(
+    page.getByLabel("Start focus · Read chapter 4"),
+  ).toHaveAccessibleName(/30m/);
+  await remove.click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await remove.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove commitment", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Commit to today · Read chapter 4"),
+  ).toBeVisible();
+  await expect(page.getByText("Commitment removed")).toHaveCSS(
+    "position",
+    "static",
+  );
+  await expect(page.getByLabel("Task filter")).toHaveCSS("appearance", "none");
+  await addTask(page, '<example> & "notes"');
+  await expect(
+    page.getByRole("button", {
+      name: 'Complete <example> & "notes"',
+      exact: true,
+    }),
+  ).toBeVisible();
+});
+
+test("signed-out workspace presents login first", async ({ page }) => {
+  await page.route("**/api/v1/**", (r) =>
+    r.fulfill(
+      r.request().url().endsWith("/auth/csrf")
+        ? { json: { authenticated: false, csrf_token: "fixture" } }
+        : { status: 401, json: { code: "session_required" } },
+    ),
+  );
+  await page.goto("/dashboard/");
+  await expect(
+    page.getByRole("heading", { name: "Sign in to access your workspace" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Log in" })).toHaveAttribute(
+    "href",
+    "/login/",
+  );
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
 });

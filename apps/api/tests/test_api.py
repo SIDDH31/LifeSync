@@ -659,6 +659,16 @@ class ApiTests(unittest.TestCase):
             self.call("GET", path + "/forecast").json()["reason"], "consent_disabled"
         )
 
+    def test_remove_open_commitment_keeps_task(self):
+        self.register()
+        task = self.call("POST", "/tasks", 201, {"title": "Practice"}, key()).json()
+        promise = self.call("POST", "/commitments", 201, {"task_id": task["id"]}, key())
+        path = "/commitments/" + promise.json()["id"]
+        self.call("DELETE", path, 204, headers=match(promise))
+        self.call("GET", path, 404)
+        self.assertEqual(self.call("GET", "/tasks/" + task["id"]).json(), task)
+        self.assertEqual(self.call("GET", "/dashboard").json()["totals"]["live"], 0)
+
     def test_commitments(self):
         self.register()
         task = self.call("POST", "/tasks", 201, {"title": "Study"}, key())

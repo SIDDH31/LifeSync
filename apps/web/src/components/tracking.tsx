@@ -332,7 +332,7 @@ export function CheckIn() {
           </div>
           <div className="row">
             <small>1 · {key === "energy" ? "Drained" : "Low"}</small>
-            <small>5 · {key === "energy" ? "Energized" : "Great"}</small>
+            <small>5 · {key === "energy" ? "High" : "Great"}</small>
           </div>
         </fieldset>
       ))}

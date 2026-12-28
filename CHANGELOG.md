@@ -2,6 +2,15 @@
 
 ## Phase 15 · Optional cloud chat
 
+- Fixed the tablet sidebar and drawer breakpoint. Restored both demo
+  entry paths and added a page for missing links. Kept task creation
+  and notices in the page flow to avoid covering controls.
+- Made sign-in the main action for signed-out workspaces and added
+  provider progress feedback. New chat now keeps the selected mode.
+- Clarified demo resets, energy labels, task focus duration and the
+  commitment count. Open tasks can leave today's commitments with
+  confirmation. Removing a commitment also removes its linked records.
+
 - Request structured sessions for cloud reading schedules in Ask and Plan.
   Check for unsupported page and chapter numbers and supply a verified
   reference for a recognized book. The model generates the activities.

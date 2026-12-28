@@ -29,6 +29,7 @@ export function Auth({ register }: { register: boolean }) {
     return () => clearTimeout(timer);
   }, [cooldown]);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState<Provider>();
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -113,6 +114,7 @@ export function Auth({ register }: { register: boolean }) {
   async function signIn(provider: Provider) {
     if (busy || signedIn !== false) return;
     setBusy(true);
+    setOpening(provider);
     setError("");
     try {
       const { url } = await api.write<{ url: string }>(
@@ -124,6 +126,7 @@ export function Auth({ register }: { register: boolean }) {
       );
       window.location.assign(url);
     } catch (e) {
+      setOpening(undefined);
       handleFailure(e);
       setBusy(false);
     }
@@ -207,10 +210,14 @@ export function Auth({ register }: { register: boolean }) {
                     disabled={busy}
                     onClick={() => signIn("github")}
                   >
-                    {providers.includes("google")
-                      ? "Returning with GitHub?"
-                      : "Continue with GitHub"}
+                    Continue with GitHub
                   </Button>
+                )}
+                {opening && (
+                  <small role="status">
+                    Opening {opening === "github" ? "GitHub" : "Google"}{" "}
+                    sign-in…
+                  </small>
                 )}
                 {!providers.length && (
                   <>
