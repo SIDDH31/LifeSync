@@ -2,6 +2,10 @@
 
 ## Phase 15 · Optional cloud chat
 
+- Request structured sessions for cloud reading schedules in Ask and Plan.
+  Check for unsupported page and chapter numbers and supply a verified
+  reference for a recognized book. The model generates the activities.
+
 - Improved Planify responses to reading requests and short page-count
   follow-ups. Ask and Plan share a device fallback with time limits,
   suggested practice and estimated pace when enough details are supplied.

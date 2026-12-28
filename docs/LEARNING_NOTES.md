@@ -1,5 +1,16 @@
 # Learning notes
 
+## Grounding a reading plan
+
+The first live check returned a plausible but wrong author. A valid JSON
+object alone cannot establish a fact. When the title and an author or
+publisher clue match, Planify gives the model a small verified reference
+from [Chip Huyen’s book resources](https://github.com/chiphuyen/aie-book).
+The source identifies the author, publisher and themes. The model still
+generates the exercises. The API checks common numeric page and chapter
+references against the question and formats the sessions for Ask. Plan
+keeps the same structure editable. No runtime search or extra call is needed.
+
 ## When a chat request succeeds but the answer fails
 
 A successful HTTP request only tells us that LifeSync handled it. A model

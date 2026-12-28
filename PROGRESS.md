@@ -2,6 +2,13 @@
 
 ## Phase 15 · Approved 22 December 2026 · In progress
 
+**28 December · Live cloud review.** Both signed-in modes used Cloud AI
+in the initial test. Ask invented bibliographic details and Plan produced
+generic exercises. Added a scoped reference, structured Ask output and
+numeric checks for reading schedules. Python lint and 17 targeted tests
+passed, including four PostgreSQL-backed API cases. Verify the revised
+responses in both live modes before treating this check as complete.
+
 **28 December · Planify reading fix.** Reproduced the unsupported reading
 answer and added shared reading guidance for Ask and Plan, including
 page-count follow-ups on the device. Increased generation headroom, kept

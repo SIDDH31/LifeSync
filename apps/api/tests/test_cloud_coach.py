@@ -115,3 +115,89 @@ class CloudTests(unittest.TestCase):
             "fixture",
         ):
             self.assertNotIn(secret, str(log.output))
+
+    def reading(
+        self,
+        content,
+        planning=False,
+        message="Plan reading the AI Engineering book b Oreilley",
+    ):
+        self.post.return_value.json.return_value["choices"][0]["message"]["content"] = (
+            content
+        )
+        return cloud.generate(
+            message, planning=planning, consent=True, reserve=lambda: True
+        )
+
+    def test_cloud_reading_sessions_in_both_modes(self):
+        plan = {
+            "title": "Read AI Engineering",
+            "steps": [
+                {
+                    "title": "Read AI Engineering",
+                    "minutes": 20,
+                    "criterion": "Choose a section about evaluation and note your pace.",
+                },
+                {
+                    "title": "Compare prompts",
+                    "minutes": 15,
+                    "criterion": "Test two prompts with the same questions.",
+                },
+            ],
+        }
+        content = json.dumps(plan)
+        answer = self.reading(content)
+        self.assertEqual(answer.source, "cloud_ai")
+        self.assertIn("Chip Huyen (O’Reilly)", answer.answer)
+        self.assertIn("Compare prompts (15 min)", answer.answer)
+        messages = self.post.call_args.kwargs["json"]["messages"]
+        self.assertIn("O'Reilly is the publisher", messages[0]["content"])
+        self.assertEqual(len(messages), 2)
+        draft = self.reading(content, True)
+        self.assertEqual(draft.outline.model_dump(), plan)
+        self.assertIsNone(draft.answer)
+        self.assertEqual(self.post.call_count, 2)
+
+    def test_reject_invented_or_generic_reading_details(self):
+        for criterion in (
+            "Read chapters 13–14 and test prompts.",
+            "Study 600 pages on evaluation.",
+            "Review prompts by John B. Oreilley.",
+            "Read a section and take notes.",
+        ):
+            content = json.dumps(
+                {
+                    "title": "Read AI Engineering",
+                    "steps": [
+                        {"title": "Practice", "minutes": 25, "criterion": criterion}
+                    ],
+                }
+            )
+            for planning in (True, False):
+                self.assertEqual(
+                    self.reading(content, planning).cloud_failure, "invalid"
+                )
+        self.assertEqual(self.reading("| Book | Chapter |").cloud_failure, "invalid")
+
+    def test_reading_reference_does_not_leak_to_other_books_or_general_ask(self):
+        content = json.dumps(
+            {
+                "title": "Read a novel",
+                "steps": [
+                    {
+                        "title": "Read chapter 3",
+                        "minutes": 15,
+                        "criterion": "Recall the turning point.",
+                    }
+                ],
+            }
+        )
+        answer = self.reading(
+            content, message="How to plan reading chapter 3 of a novel?"
+        )
+        self.assertIn("Read chapter 3", answer.answer)
+        self.assertNotIn("Chip Huyen", str(self.post.call_args.kwargs))
+        response = self.reading(
+            "A bookmark marks a page.", message="What is a bookmark?"
+        )
+        self.assertEqual(response.answer, "A bookmark marks a page.")

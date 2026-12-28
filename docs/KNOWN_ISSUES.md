@@ -2,6 +2,11 @@
 
 ## Phase 15 · Cloud limits
 
+The live reading test exposed invented attribution and chapter counts.
+Reading safeguards cover common English numeric references and one
+verified book reference. Other titles have no catalog lookup. Check
+suggested reading goals and timings against your copy before saving.
+
 A plan's source describes the origin of a draft, including one edited before
 saving. It is supplied by the client and is not an audit guarantee. No previous
 turns are sent to Cloudflare. Restate needed details in each approved message.

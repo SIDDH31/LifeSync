@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 import httpx
 
+from . import reading
 from .coach import CloudFailure, Outline, Reply, _ask, _schema, _system
 
 
@@ -44,10 +45,12 @@ def generate(
         return unavailable
     if not reserve():
         return _failed("limit")
+    reading_schedule = reading.wants_schedule(message, planning)
     instructions = _ask
-    if planning:
+    if planning or reading_schedule:
         instructions = (
             _system
+            + (reading.guidance(message) if reading_schedule else "")
             + " Return only a JSON object matching this schema: "
             + json.dumps(_schema)
         )
@@ -80,6 +83,8 @@ def generate(
             content = choice["message"]["content"]
             if not isinstance(content, str) or not content.strip():
                 return _failed("invalid")
+            if reading_schedule:
+                return reading.reply(message, _outline(content), planning)
             if planning:
                 return Reply(source="cloud_ai", outline=_outline(content))
             return Reply(source="cloud_ai", answer=content)
